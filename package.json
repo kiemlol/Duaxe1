@@ -5,6 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node check.mjs",
+    "test:spirits": "node --test art/test-spirits.mjs",
+    "spirits": "blender -b --python-exit-code 1 -P art/models.py -- --spirits && node art/repack-spirits.mjs",
     "dev": "vite",
     "build": "vite build && node pack.mjs"
   },

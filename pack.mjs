@@ -1,4 +1,4 @@
-import {readFileSync as read,writeFileSync} from 'node:fs'
+import {readFileSync as read,writeFileSync,mkdirSync} from 'node:fs'
 let html=read('dist/index.html','utf8')
 const data=(path,type)=>'data:'+type+';base64,'+read('dist'+path).toString('base64')
 html=html.replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/,(_,path)=>{
@@ -10,4 +10,5 @@ html=html.replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/,(
  return '<script type="module">'+js+'</script>'
 })
 const licenses=['three','@fontsource/be-vietnam-pro','@fontsource/eb-garamond'].map(p=>read('node_modules/'+p+'/LICENSE','utf8')).join('\n')
-writeFileSync('Am-Vien.html',html+'\n<!--'+licenses+'-->')
+mkdirSync('exports',{recursive:true})
+writeFileSync('exports/Am-Vien.html',html+'\n<!--'+licenses+'-->')

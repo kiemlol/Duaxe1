@@ -204,6 +204,9 @@ for i,o in enumerate(b.context.scene.objects):
  elif o.name=='Hand':o.location=(10,24,0)
  elif o.name!='Ward':o.location=(10,(i if i<7 else i+2)*3,0)
 exec(open('art/crawler.py').read())
-b.ops.file.pack_all()
-b.ops.wm.save_as_mainfile(filepath=__import__('os').path.abspath('art/Hospital.blend'))
-b.ops.export_scene.gltf(filepath=__import__('os').path.abspath('public/hospital.glb'),export_format='GLB')
+if '--spirits' in __import__('sys').argv:
+ exec(open('art/export_spirits.py').read())
+else:
+ b.ops.file.pack_all()
+ b.ops.wm.save_as_mainfile(filepath=__import__('os').path.abspath('art/Hospital.blend'))
+ b.ops.export_scene.gltf(filepath=__import__('os').path.abspath('public/hospital.glb'),export_format='GLB')

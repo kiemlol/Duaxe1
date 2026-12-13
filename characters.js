@@ -2,7 +2,7 @@ import * as T from 'three'
 const {sin,cos}=Math
 
 // Local shading keeps the nearest skin detail visible inside the cone of the torch.
-// Both rendering modes share this shader. All geometry comes from Hospital.blend.
+// Both rendering modes use this shader and the same Blender geometry.
 const pulse={value:0},tension={value:0},lightLevel={value:1},rage={value:0}
 function surface(m,hand=false){
  const name=m.name
@@ -53,8 +53,18 @@ function surface(m,hand=false){
       float eye=min(length((px-vec2(465.,401.))*vec2(.82,1.4)),length((px-vec2(794.,399.))*vec2(.82,1.4)));
       col*=vec3(.89,1.,1.07)*(.45+.38*front+.55*max(0.,k))*lightLevel;
       col*=1.-.52*smoothstep(.055,.091,abs(P.x));
-      col+=mix(vec3(.67,.81,.94),vec3(1.,.034,.012),rage)*exp(-eye*eye*.00165)*1.36;
+      // Leave the scleral vessels visible under torchlight. A damp rim
+      // catches the beam, instead of filling both sockets with flat white.
+      float sclera=1.-smoothstep(37.,67.,eye);
+      float lip=length((px-vec2(627.,912.))*vec2(1.,.52));
+      float wetlip=1.-smoothstep(7.,22.,abs(lip-112.));
+      float glint=pow(max(0.,dot(n,normalize(vec3(-.26,.21,1.)))),54.);
+      col+=mix(vec3(.61,.79,.87),vec3(1.,.034,.012),rage)*exp(-eye*eye*.0026)*.57;
+      col+=vec3(.65,.81,.92)*(.006+.139*sclera+.046*wetlip)*glint*lightLevel;
       col+=vec3(1.,.36,.16)*tension*front;
+    `:name==='lacrima'?`
+      col*=vec3(.21,.31,.37)*(.28+.72*front);
+      col+=vec3(.4,.62,.69)*(.41*spec+.12*edge)*lightLevel;
     `:hair?`
       col*=.65+max(0.,k)*.64;
       col+=vec3(.12,.19,.25)*(.06*edge+.12*spec)*lightLevel;
@@ -84,15 +94,19 @@ export function apparition(model,put){
  const left=joint('LeftReach',-.195,1.39,.082)
  const right=joint('RightReach',.195,1.42,.082)
  body.traverse(o=>{if(o.isMesh)o.material=surface(o.material)})
- let jaw
- head.traverse(o=>{if(o.material?.name==='visage')jaw=o})
+ const jawMeshes=[]
+ head.traverse(o=>{
+  if(o.morphTargetInfluences&&o.morphTargetDictionary?.Clench!=null)
+   jawMeshes.push(o)
+ })
  function pose(t,d,red,hit){
   const approach=T.MathUtils.clamp((4-d)/3,0,1)
   const snap=Math.pow(Math.max(0,sin(t*2.56)),17)
   const reach=hit>4.38?sin((5-hit)*5.06):0
-  if(jaw?.morphTargetInfluences){
+  if(jawMeshes.length){
    const clamp=T.MathUtils.smoothstep(d,1.25,3.6)
-   jaw.morphTargetInfluences[jaw.morphTargetDictionary.Clench]=clamp*(.83+.16*sin(t*3.6))*(1-snap)
+   const amount=clamp*(.83+.16*sin(t*3.6))*(1-snap)
+   for(const jaw of jawMeshes)jaw.morphTargetInfluences[jaw.morphTargetDictionary.Clench]=amount
   }
   head.rotation.set(.1+.08*sin(t*2)-.13*approach-.17*reach,.065*sin(t*2.8), (red?1:-1)*(.22+.11*sin(t*1.8)-.43*snap-.18*reach))
   head.position.y=1.581+.018*sin(t*2.6)-.04*reach-.021*approach
