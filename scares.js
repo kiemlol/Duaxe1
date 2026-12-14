@@ -19,8 +19,11 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
  function reset(){
   A.visible=B.visible=false;moment='';age=0;next=1.6+random()*.7
   stage=0;once=new Set();silence=shake=dim=0;bedTimer=bedStage=0;awoken=null
-  for(const {bed,torso} of beds){bed.visible=true;torso.rotation.set(-PI/2,0,0)};whisper=7+random()*4
+  for(const {bed,torso} of beds){bed.visible=false;torso.rotation.set(-PI/2,0,0)};whisper=7+random()*4
   overhead.reset();api.hush()
+ }
+ function prepare(floor){
+  for(const {bed} of beds)bed.visible=floor===1
  }
  function hush(span){
   silence=span;api.hush(.045)
@@ -96,7 +99,7 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
   shake=Math.max(0,shake-dt);dim=Math.max(0,dim-dt)
   if(silence>0&&(silence-=dt)<=0)api.hush()
   age+=dt;next-=dt;whisper-=dt
-  forward();gurney(dt,t,danger)
+  forward();if(!kills)gurney(dt,t,danger)
   if(whisper<0&&!moment){
    whisper=9+random()*11
    if(!alive){breath(random()<.5?-.86:.86);hush(.75)}
@@ -179,6 +182,6 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
    if(age>1.72||dist<.64){impact();stop()}
   }
  }
- return {tick,reset,firstPickup,afterSeal,impact,scratch,breath,hush,stop,
+ return {tick,reset,prepare,firstPickup,afterSeal,impact,scratch,breath,hush,stop,
   get active(){return moment},get bedStage(){return bedStage},get tension(){return Math.max(0,Math.min(1,silence*1.35))},get shake(){return shake},get dark(){return dim>0}}
 }

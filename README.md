@@ -1,25 +1,29 @@
-# Âm Viện — Nghi lễ trừ tà
+# Âm Viện · Chương I — Hồ sơ 06: Tiếng gõ đáp
 
-Game kinh dị 3D ngắn cho một người. Bạn vào vai pháp sư tại khoa nội bỏ hoang lúc 3 giờ 17 phút. Giải thoát hai vong linh bằng hai lá bùa. Game có tiếng động bất ngờ và đèn chớp. Có thể tắt đèn chớp trong Cài đặt.
+Ba mươi năm sau trận lũ, một y tá tìm đến bạn với hai vòng tay mang cùng số giường. Cứ 03:17, ống nước nhà cô lại vang lên hai tiếng gõ, rồi một tiếng đáp. Vào bệnh viện bỏ hoang, lần theo các mảnh hồ sơ và trả từng cái tên về đúng trang sổ. Game kinh dị 3D một người chơi; có âm thanh bất ngờ và hiệu ứng chớp, có thể giảm trong Cài đặt.
 
 ## Chơi
 
-**Bản có hai vong linh mới:** chạy `npm ci` rồi `npm run dev` hoặc `npm run build`. Bản web nằm trong `dist/`; bản chơi ngoại tuyến một tệp là **`exports/Am-Vien.html`**. Tệp `Am-Vien.html` ở thư mục gốc là bản cũ để đối chiếu, không phải bản dựng mới.
+Chạy `npm ci` rồi `npm run dev` hoặc `npm run build`. Bản web nằm trong `dist/`; bản chơi ngoại tuyến một tệp là **`exports/Am-Vien.html`**. Tệp `Am-Vien.html` ở thư mục gốc là bản cũ để đối chiếu, không phải bản dựng mới.
 
-Mở tệp vừa dựng bằng Chrome hoặc Edge có WebGL 2. Nên bật tăng tốc đồ họa. Nếu trình duyệt hạn chế mở tệp cục bộ, chạy `python -m http.server 3000` từ thư mục chứa tệp rồi mở `http://localhost:3000/Am-Vien.html`.
+Mở tệp vừa dựng bằng trình duyệt có WebGL 2. Nên bật tăng tốc đồ họa. Nếu trình duyệt hạn chế mở tệp cục bộ, chạy `python -m http.server 3000` từ thư mục chứa tệp rồi mở `http://localhost:3000/Am-Vien.html`.
 
-- WASD di chuyển, Shift chạy, rê chuột để nhìn quanh. Nếu trình duyệt chưa bắt chuột, nhấp vào cảnh hoặc kéo chuột để xoay.
-- Đến gần xe thuốc có ánh vàng rồi nhấn E. Mỗi phòng có một món.
-- Khi có giấy dó, chu sa và chỉ đỏ, nhấn C để chế bùa. Mỗi lá dùng một lần.
-- Khi tâm ngắm đỏ, nhấn chuột trái hoặc phím cách để trừ tà trong phạm vi 8 m.
-- Esc hoặc P tạm dừng. Trừ tà thành công hồi một điểm sinh lực, tối đa ba điểm.
-- Trên màn hình cảm ứng, xoay ngang, kéo cần tròn bên trái, vuốt để nhìn, chạm E, C hoặc Bùa.
-- Tiến độ chỉ tồn tại trong lượt chơi hiện tại.
+- **Máy tính**: WASD di chuyển, Shift chạy, chuột để nhìn quanh, E tương tác, C mở/đóng Sổ trấn linh, Space hoặc chuột trái tung bùa, Esc hoặc P tạm dừng. Nếu trình duyệt chưa bắt chuột, nhấp vào cảnh hoặc kéo chuột để xoay.
+- **Cảm ứng**: nên xoay ngang, kéo cần tròn bên trái, vuốt bên phải để nhìn, chạm E, Sổ hoặc Bùa. Nút II tạm dừng.
+- **Ban ngày** không có vong, kể cả ảo ảnh. Đi theo mũi tên, đến gần xe thuốc sáng vàng và bấm E. Mỗi tầng có 6 xe. Phòng lẻ (01/03/05 và 201/203/205) có thêm manh mối. Phòng chẵn có vật tư dự phòng.
+- **Sổ trấn linh**: đọc các trang Manh mối và Vong linh. Ở bảng Chế tạo, dùng 1 giấy dó + 1 chu sa + 1 chỉ đỏ cho Bùa trấn linh. Sau khi đã có bùa, có thể thắt Nút hộ mệnh bằng 1 chu sa + 1 chỉ đỏ để tự đỡ một đòn.
+- **Vào đêm**: cần cả 3 manh mối của tầng hiện tại và 1 bùa. Về **đồng hồ đầu hành lang**, bấm E rồi chọn **Vào đêm · 03:17**. Đợi ảo ảnh tan, giữ vong thật trong tâm ngắm ở phạm vi 8 m khoảng 1 giây. Khi vòng chuyển đỏ, tung bùa. Trượt không mất bùa.
+- **Bình minh**: thu vong thành công sẽ lưu tên trong sổ, hồi đầy sinh lực và kết thúc đêm. Sau lần thứ nhất, đến thang máy cuối hành lang, bấm E để lên tầng 2. Có thể đi lại giữa hai tầng vào ban ngày. Thu vong thứ hai để mở đoạn kết và đọc lại cả hai hồ sơ.
+- **Thử lại**: nếu bị hạ hoặc chọn Về ban ngày trong Sổ, bạn giữ manh mối, vật tư, bùa và nút hộ mệnh mang vào đêm. Tiến độ chỉ tồn tại trong lượt chơi hiện tại. Chơi lại từ đầu hoặc tải lại trang sẽ bắt đầu hồ sơ mới.
 
 ## Mã nguồn
 
-Dùng Node.js 22 trở lên. Cài bằng `npm ci`, chạy `npm run dev`. Chạy `npm run test:spirits` để so sánh dữ liệu bệnh viện, đạo cụ, tay và kiểm tra các tư thế trên hai mẫu mới mà không cần trình duyệt. Phép thử này dùng bộ đọc GLB và các khớp thật của Three.js, không kiểm tra GPU hay tốc độ hiển thị. Chạy `npm test` trong lúc máy chủ phát triển ở cổng 5173 đang bật, với Chromium tại /usr/bin/chromium. Bài kiểm tra mô phỏng lộ trình qua sáu phòng, hai lần trừ tà, chơi lại và mất hết sinh lực.
+Dùng Node.js 22 trở lên. Cài bằng `npm ci`, chạy `npm run dev`.
 
+- `npm test`: kiểm tra điều kiện chuyển ngày/đêm, 720 thứ tự nhặt đồ, hồi phục sau thất bại, điều khiển cảm ứng, đi qua 12 phòng và hai nghi lễ. Dùng đối tượng và bộ đọc GLB của Three.js; mô phỏng DOM, ảnh, âm thanh và WebGL. Không kiểm tra tốc độ khung hình.
+- `npm test -- --browser`: chạy thêm bài thử giao diện có WebGL khi máy chủ dev đang mở ở cổng 5173 và đã cài Chromium của Playwright (hoặc đặt biến `CHROMIUM_PATH`). Đặt `GAME_URL` nếu dùng cổng khác.
+- `npm run test:spirits`: so sánh dữ liệu bệnh viện, đạo cụ, tay và kiểm tra tư thế trên hai mẫu mới bằng bộ đọc GLB và các khớp thật của Three.js.
+- `case06.mjs` quản lý kho đồ, công thức, manh mối, chuyển tầng và nghi lễ. `case06-story.js` chứa nội dung chương; `journal.js` dựng bảng chế tạo và hồ sơ. `floor2.js` thêm lớp nội thất, vật cản và biển phòng tầng 2 trên khung bệnh viện chung; chỉ tầng đang ở được hiển thị và xét va chạm.
 - `art/Hospital.blend` và `public/hospital.glb` là bản nền gốc. Giữ nguyên để tái sử dụng bệnh viện, bàn tay, hình nhân trên giường và các ảnh bề mặt. Khi chạy Vite hoặc build, `art/hospital.mjs` ghép dữ liệu Blender từ `art/spirits/` thành **một GLB duy nhất**, thay đúng 24 bộ phận của hai vong. Game không tải thêm gói nhân vật lúc chơi. Không dùng máy chủ tĩnh trỏ thẳng vào `public/`; hãy phục vụ `dist/`.
 - Muốn dựng lại nhân vật: cài Blender 4.3 và mở thư mục dự án, chạy `npm run spirits`. Lệnh xuất hai nhóm nhân vật có thể chỉnh sửa trong **`exports/Am-Vien-Hai-Vong-Linh.blend`** và `exports/spirits.glb`, rồi cập nhật `art/spirits/`. Tệp Blender chứa tư thế gốc và ảnh đóng gói. Sao lưu chỉnh sửa thủ công trước khi chạy lại. Không cần dựng lại toàn bộ bệnh viện.
 - Sau khi sửa nhân vật, chạy lại `npm run spirits`, khởi động lại Vite nếu đang mở, chạy `npm run test:spirits` và `npm run build`. Nếu chỉ sửa trong Blender, xuất GLB ghi đè `exports/spirits.glb` với tên bộ phận, trục cục bộ và bộ ảnh gốc được giữ nguyên, rồi chạy `node art/repack-spirits.mjs` thay cho `npm run spirits`. Bản vá nén dùng mã SHA-256 để phát hiện tệp nền hoặc dữ liệu nhân vật bị thay đổi ngoài quy trình.
@@ -36,6 +40,6 @@ Dùng Node.js 22 trở lên. Cài bằng `npm ci`, chạy `npm run dev`. Chạy 
 ### Kẻ Bám Trần
 
 - art/crawler.py tạo hình bệnh nhân quấn băng, lồng ngực, dây truyền dịch, ba cặp chi và hình nhân phủ vải trên giường. Mặt dùng kết cấu grin.png. Trong crawler.js, mỗi chi được điều khiển bằng động học nghịch hai đoạn, với bàn tay là điểm tựa. Tệp Blender lưu tư thế gốc, hoạt ảnh chạy trong Three.js.
-- scares.js xử lý các ảo ảnh theo góc nhìn, khoảng cách và tiến độ. Một số cảnh loại trừ lẫn nhau. Hướng người chơi quay lại sau lần nhặt vật phẩm đầu tiên quyết định cảnh ở cửa. Âm thanh định hướng dùng Web Audio. Chỉ vong linh đang săn đuổi mới gây sát thương và trở thành mục tiêu có thể trừ tà.
+- scares.js xử lý các ảo ảnh theo góc nhìn, khoảng cách và tiến độ. Một số cảnh loại trừ lẫn nhau. Ảo ảnh chỉ chạy vào ban đêm. Tầng 1 có bóng đi ngang hành lang, tầng 2 có bóng trườn trên trần. Âm thanh định hướng dùng Web Audio. Chỉ vong linh đang săn đuổi mới gây sát thương và trở thành mục tiêu có thể trừ tà.
 - Trong Cài đặt, tắt Đèn chớp để tắt chớp sáng, rung máy và thay đổi góc nhìn đột ngột. Các cảnh hù cùng âm thanh bất ngờ vẫn còn. Âm lượng có thể điều chỉnh riêng.
 - `art/preview.py` sử dụng bản nền cũ; để xem hai nhân vật mới, mở `exports/Am-Vien-Hai-Vong-Linh.blend` sau bước dựng.

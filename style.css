@@ -56,3 +56,119 @@ input{accent-color:#c43928}b{color:#f6ca90}hr{border:none;border-top:1px solid #
  #touch #stick{width:85px;height:85px}
  #notice{font-size:17px}#prompt{bottom:18%}
 }
+
+/* Hồ sơ 06 · case file, field ledger and diegetic compass */
+button:focus-visible{outline:2px solid #ffdd9e;outline-offset:2px}
+aside,article{touch-action:pan-y}
+article{overscroll-behavior:contain;max-height:92dvh;scrollbar-color:#756349 #172120}
+article #close{width:42px;height:42px;color:#dacbb4;z-index:2}
+article #close:hover{color:white}
+aside.chapter article,aside.ledger article{
+ background:radial-gradient(ellipse at 50% -44%,#56433166,transparent 76%),linear-gradient(137deg,#182425,#121818 67%,#1b1a17);
+ border:1px solid #d1b98466;outline:1px solid #bfa9872b;outline-offset:-6px
+}
+.chapter .folio{color:#edd29a;font-size:.79em;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid #ebd6ae30;padding-bottom:10px;margin-bottom:14px}
+.chapter p{line-height:1.7}
+.chapter #content>button,.clock-action button,.recipe button{font-weight:600;letter-spacing:.025em}
+.chapter #content>button:first-of-type,.clock-action button:not(:disabled),.recipe button:not(:disabled){background:linear-gradient(110deg,#741f17,#a23521 52%,#7b2019);border:1px solid #d7744d99;color:#ffead0}
+.chapter #content>button:hover,.clock-action button:not(:disabled):hover,.recipe button:not(:disabled):hover{filter:brightness(1.24)}
+.ledger article{width:min(94vw,760px);padding:24px 34px 30px}
+.ledger h2{margin:0 0 10px;line-height:1.05}
+.ledger h3{font:600 25px/1.13 'EB Garamond';margin:0 0 4px;color:#f2e7cd}
+.ledger #content{font-size:14px;line-height:1.55}
+.ledger p{margin:.12em 0;color:#b7bab3}
+.ledger button{min-height:42px}
+.book-tabs,.stock,.clock-action,.entry>div{display:flex;align-items:center}
+.book-tabs{border-bottom:1px solid #b6996757;gap:4px}
+.book-tabs button{flex:1;font-size:.98em;color:#cac5b3;border-bottom:2px solid transparent}
+.book-tabs button[aria-pressed=true]{background:linear-gradient(transparent,#c9a9671c);color:#f8d699;border-bottom-color:#eebd73}
+.stock{gap:.6em;justify-content:space-between;padding:12px 8px}
+.stock strong,.recipe>div>div{color:#e2bf84;font-weight:500}
+.stock>strong{letter-spacing:.14em;font-size:.87em}
+.recipe{display:grid;grid-template-columns:40px 1fr 136px;gap:16px;align-items:center;padding:16px 12px;border-top:1px solid #b6996740}
+.recipe svg,.entry svg{width:36px;color:#daaa61;stroke-width:1.4}
+.recipe .missing{color:#ef9a7b}
+.recipe button,.clock-action button{border:1px solid #bda2785e;background:#211e19;color:#d1c5ae;padding:8px 11px}
+.ledger button:disabled{cursor:default;color:#b3ad9f;background:#b5b1a709}
+.clock-action{justify-content:space-between;gap:16px;margin-top:6px;padding:12px;background:#03090850;border-left:2px solid #966b3f}
+.clock-action button{flex:none;min-width:136px}
+.record-pages,.collection{display:grid;grid-template-columns:1fr 1.22fr;gap:20px;margin-top:18px}
+.record-pages button{width:100%;justify-content:start;text-align:left;border-bottom:1px solid #b6996736}
+.record-pages button span{font:600 17px 'EB Garamond';width:44px;flex:none;color:#c7a271}
+.record-pages button[aria-pressed=true]{background:#be964821;color:#f4dcac}
+.paper{background:repeating-linear-gradient(transparent 0 28px,#644b2520 28px 29px),linear-gradient(125deg,#bda983,#eadbb7 53%,#ccbc99);color:#3a2a1b;box-shadow:3px 5px 14px #0006;line-height:1.77;padding:22px 24px;transform:rotate(-.38deg)}
+.paper span,.entry span{font-weight:600;font-size:.79em;letter-spacing:.08em}
+.paper span{color:#863124}
+.paper h3{margin:12px 0;color:#2b241b}
+.collection{grid-template-columns:1fr 1fr}
+.entry{border-top:1px solid #8b784f;background:#070c0c55;padding:18px}
+.entry>div{gap:15px;padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid #dac08930}
+.entry span{color:#afa99a}
+.entry.filed span{color:#9cc3b7}
+.entry.filed svg{color:#cc7057}
+#objective,#items{padding:7px 15px;line-height:1.65;background:linear-gradient(98deg,#030c0edb,#07151c9c 85%,transparent);border-left:2px solid #a37f52}
+#hud[data-phase=night] #objective{border-color:#bb493a}
+#items{background:linear-gradient(82deg,transparent,#070e12a3 15%,#050b0ccb);border:0;border-right:2px solid #a37f52}
+#life{color:#ec614e}
+#bearing{top:5%;left:50%;margin-left:-19px;width:38px;height:38px;border-radius:50%;background:#091212af;border:1px solid #eac28170;display:grid;place-items:center}
+#bearing svg{width:78%;fill:#e3b764;color:#fff3c2}
+#aim{border:1px solid #0006}
+#aim[data-focus=locking],#aim[data-focus=ready]{width:6px;height:6px;background:#ffe3a2}
+#aim[data-focus=locking]:after,#aim[data-focus=ready]:after{content:'';position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(#ffe2a3 var(--lock),#fdf2df52 0);mask-image:radial-gradient(circle,transparent 54%,black 57%);-webkit-mask-image:radial-gradient(circle,transparent 54%,black 57%)}
+#aim[data-focus=ready]:after,#aim[data-focus=ready]{background:#fc3928}
+#prompt:not(:empty),#notice:not(:empty){left:50%;width:max-content;max-width:65%;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#091215c4 10%,#091215c4 90%,transparent);padding:4px 3%;line-height:1.2}
+#touch #fire,#touch #pick,#touch #make{width:58px;height:58px;right:5%;bottom:17%;font-weight:600;font-size:16px}
+#touch #make{bottom:11%;right:calc(5% + 66px);color:#f5deab}
+#touch #fire.ready{background:#9b291e;border-color:#ffa882;color:white}
+@media(pointer:coarse){
+ #items,#life{bottom:1.9%}#items{font-size:12px;padding:3px 7px}
+ #prompt:not(:empty),#notice:not(:empty){max-width:52%}
+ #prompt{bottom:21%}#notice{bottom:31%}
+}
+@media(max-height:520px){
+ .ledger article,.chapter article{padding:14px 24px;max-height:96dvh}
+ .chapter article{width:min(88%,645px)}
+ .ledger h2,.chapter h2{font-size:27px;margin:0 0 3px}
+ .chapter p{margin:.7em 0}.chapter #content>button{padding:8px;margin-top:7px}
+ .ledger #content,.chapter #content{font-size:12px}
+ .ledger button{min-height:34px}
+ .recipe{padding:6px 8px;grid-template-columns:28px 1fr 116px;gap:12px}
+ .ledger h3{font-size:21px;margin:0}
+ .recipe p{margin:0}.stock{padding:6px 8px}
+ .recipe svg{width:26px}
+ .clock-action{padding:6px 8px;margin-top:2px}
+ .clock-action button{min-width:116px}
+ .recipe button,.clock-action button{padding:5px}
+ .record-pages,.collection{margin-top:10px}
+ .paper,.entry{padding:13px}
+ .paper h3{margin:5px 0}
+ #hud{font-size:12px}
+ #objective{top:3%;left:max(3%,env(safe-area-inset-left));font-size:11px;padding:5px 9px}
+ #bearing{top:3.5%;height:30px;width:30px;margin-left:-15px}
+ #touch #make,#touch #pick,#touch #fire{width:49px;height:49px}
+ #touch #make{right:calc(5% + 54px);bottom:14%}
+ #touch #stick{bottom:14%}
+ #notice{font-size:16px}
+}
+@media(max-width:590px){
+ .ledger article{padding:21px 16px}
+ .ledger h2{font-size:28px}
+ .ledger h3{font-size:22px}
+ .ledger #content{font-size:12px}
+ .ledger button{padding:4px;line-height:1.4}
+ .recipe{padding:10px 5px;grid-template-columns:1fr 92px;gap:10px}
+ .recipe svg,.stock>strong{display:none}
+ .stock{padding:10px 5px}
+ .clock-action{padding:10px;gap:10px}
+ .clock-action button{min-width:104px}
+ .record-pages,.collection{grid-template-columns:1fr;gap:10px}
+ .paper,.entry{padding:14px}
+ #objective{font-size:11px;width:calc(100% - 90px);padding:5px 10px}
+ #bearing{top:15%}
+ #touch #make{bottom:24%;right:5%}
+ #touch #pick,#touch #fire{bottom:13%}
+ #notice:not(:empty),#prompt:not(:empty){max-width:94%;font-size:15px}
+ #prompt{bottom:32%}#notice{bottom:39%}
+ .subtitle{font-size:2.4vw}
+}
+@media(prefers-reduced-motion:reduce){#cover{animation:none}button{transition:none}}

@@ -4,6 +4,8 @@ import '@fontsource/be-vietnam-pro/500.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import './style.css'
 import {init} from './game'
+import {chapter,spirits} from './case06-story'
+import {journal} from './journal'
 const $=s=>document.querySelector(s),rand=Math.random
 function canvas(w,h){let el=document.createElement('canvas');el.width=w;el.height=h;return el.getContext('2d')}
 let grain=canvas(220,220),brush=canvas(890,170)
@@ -49,9 +51,9 @@ function menu(){
 }
 menu()
 let ac,master,bed,noise,volume=.65,mute=false,game,mode='menu',sens=1,flashes=true
-function sound(hz,end,amp,len,type='sine',filter=550,pan=0,ambient=false){
+function sound(hz,end,amp,len,type='sine',filter=550,pan=0,ambient=false,delay=0){
  if(!ac)return
- let t=ac.currentTime,g=ac.createGain(),s
+ let t=ac.currentTime+delay,g=ac.createGain(),s
  if(type==='noise'){
   s=ac.createBufferSource();s.buffer=noise;s.loop=true
   let f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=filter;f.Q.value=2;s.connect(f);f.connect(g)
@@ -63,6 +65,14 @@ function sound(hz,end,amp,len,type='sine',filter=550,pan=0,ambient=false){
   let p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));g.connect(p);p.connect(bus)
  }else g.connect(bus)
  s.start();s.stop(t+len)
+}
+// Two knocks travel up the pipe; after a pause, one answers.
+function knock(){
+ for(const t of [0,.245,.94]){
+  const side=t<.5?-.54:.58
+  sound(308,85,.19,.18,'triangle',550,side,false,t)
+  sound(0,0,.26,.09,'noise',980,side,false,t)
+ }
 }
 function hush(gain=1){
  if(!ac)return
@@ -91,12 +101,14 @@ $('#sound').onclick=()=>{mute=!mute;audio();$('#sound').classList.toggle('muted'
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})
 const modal=$('aside'),content=$('#content')
 function panel(title,html,exit){
- modal.hidden=false;$('h2').textContent=title;content.innerHTML=html;$('#close').hidden=!exit;$('#close').onclick=exit||null
+ modal.className='';modal.hidden=false;$('article').scrollTop=0;$('h2').textContent=title;content.innerHTML=html;$('#close').hidden=!exit;$('#close').onclick=exit||null
 }
 function close(){modal.hidden=true}
 function help(back=close){
- panel('Hướng dẫn',`Bạn là pháp sư được gọi đến khoa nội sau vụ mất tích của hai bệnh nhân. Hãy giải thoát cả hai vong linh.<hr>
- <b>W A S D</b> di chuyển · <b>Shift</b> chạy<br><b>Chuột</b> nhìn quanh · <b>Esc / P</b> tạm dừng<br><b>E</b> nhặt vật phẩm phát sáng trên xe thuốc<br><b>C</b> ghép giấy dó, chu sa và chỉ đỏ thành bùa<br><b>Chuột trái / Space</b> tung bùa khi vong ở gần và tâm ngắm chuyển đỏ.<hr>Trên màn hình cảm ứng, kéo bên trái để đi, vuốt bên phải để nhìn. Tiếng cào cho biết hướng của Kẻ Bám Trần. Khi nó thu người, hãy né sang bên. Ảo ảnh không làm mất máu. Chỉ tung bùa khi tâm ngắm đỏ.<button>Đã hiểu</button>`,back)
+ panel('Hướng dẫn',`<b>Ban ngày · An toàn</b><br>Đi theo mũi tên tới các xe thuốc sáng vàng. Nhặt đồ ở 3 phòng lẻ để lấy manh mối. Các phòng chẵn có vật tư dự phòng. Mở Sổ trấn linh, chế bùa rồi quay về đồng hồ ở đầu hành lang để vào đêm.<hr>
+ <b>03:17 · Trấn linh</b><br>Đợi ảo ảnh tan. Giữ vong ở giữa màn hình trong vòng 8 m, tới khi vòng ngắm đỏ thì tung bùa. Tung trượt không mất bùa. Mỗi lần thu vong, trời sáng và sổ lưu một tên thật. Dùng thang máy cuối hành lang để lên tầng 2.<hr>
+ <b>Máy tính</b> · WASD di chuyển, Shift chạy, chuột để nhìn. E tương tác, C mở sổ, Space hoặc chuột trái tung bùa, Esc / P tạm dừng.<br>
+ <b>Cảm ứng</b> · Kéo cần tròn bên trái, vuốt bên phải để nhìn. Chạm E, Sổ hoặc Bùa. Nên xoay ngang màn hình.<button>Đã hiểu</button>`,back)
  content.querySelector('button').onclick=back
 }
 $('#help').onclick=()=>help()
@@ -115,25 +127,58 @@ function pause(){
  panel('Tạm dừng','<button>Tiếp tục</button><button>Hướng dẫn</button><button>Cài đặt</button><button>Về màn hình chính</button>',resume)
  ;[resume,()=>help(pause),()=>settings(pause),home].forEach((f,i)=>content.children[i].onclick=f)
 }
+function story(title,section,body,label,go){
+ mode='story';document.exitPointerLock?.()
+ panel(title,'<div class="folio">'+section+'</div><p>'+body+'</p><button>'+label+'</button>')
+ modal.className='chapter'
+ content.querySelector('button').onclick=go
+}
+function dawn(){
+ story('Bình minh', '01 / 02　·　ĐÃ GHI DANH: '+spirits[0].trueName,chapter.dawn,'Đến thang máy',resume)
+}
+function book(tab=0,page=[...game.state.clues].at(-1),after=resume){
+ mode='book';document.exitPointerLock?.()
+ panel('Sổ trấn linh',journal(game.state,game.atClock(),tab,page),after)
+ modal.className='ledger'
+ for(const b of content.querySelectorAll('[data-tab]'))b.onclick=()=>book(+b.dataset.tab,page,after)
+ for(const b of content.querySelectorAll('[data-page]'))b.onclick=()=>book(1,+b.dataset.page,after)
+ for(const b of content.querySelectorAll('[data-action]'))b.onclick=()=>{
+  const action=b.dataset.action
+  if(!game.act(action))return
+  if(action==='night'||action==='dawn')resume()
+  else book(0,page,after)
+ }
+}
 function finish(win){
  mode='end';hush();document.exitPointerLock?.()
- panel(win?'Đã siêu thoát':'Hồn lìa khỏi xác',win?'Hai vong linh đã được giải thoát. Lần đầu tiên sau ba mươi năm, khoa nội im tiếng khóc.':'Bóng tối đã nuốt chửng bạn. Lần tới, hãy giữ khoảng cách và chế bùa ngay khi đủ nguyên liệu.',null)
- content.innerHTML+='<button>Chơi lại</button><button>Về màn hình chính</button>'
- content.children[0].onclick=start;content.children[1].onclick=home
+ const note=win?'<div class="folio">02 / 02　·　ĐÃ GHI DANH: '+spirits[1].trueName+'</div>'+chapter.epilogue:spirits[game.state.kills].hint+' Bạn có thể trở về ban ngày. Manh mối, vật tư và bùa vẫn còn.'
+ panel(win?'03:18 · Hết chương':'Đứt mạch trấn linh',note+
+  (win?'<button>Xem hai hồ sơ vong linh</button><button>Chơi lại từ đầu</button>':'<button>Về ban ngày · Thử lại</button>')+
+  '<button>Về màn hình chính</button>')
+ modal.className='chapter'
+ const buttons=content.querySelectorAll('button')
+ buttons[0].onclick=win?()=>book(2,6,()=>finish(true)):()=>{if(game.act('dawn'))resume()}
+ if(win)buttons[1].onclick=start
+ buttons[buttons.length-1].onclick=home
 }
 async function start(){
+ if(mode==='load')return
  audio();sound(89,24,.4,2);mode='load'
  if(!game){
   panel('Đang vào bệnh viện…','')
-  try{game=await init({sound,hush,finish,pause,get active(){return mode==='play'},get sens(){return sens},get flashes(){return flashes}})}
+  try{game=await init({sound,hush,finish,pause,knock,book,dawn,get active(){return mode==='play'},get sens(){return sens},get flashes(){return flashes}})}
   catch(e){console.error(e);mode='menu';panel('Không thể vào viện','Hãy kiểm tra WebGL 2 và tải lại trang.',home);return}
  }
- $('#home').hidden=$('#tools').hidden=true;$('#game').hidden=false;game.reset();resume()
+ $('#home').hidden=$('#tools').hidden=true;$('#game').hidden=false;game.reset()
+ story(chapter.title,'CHƯƠNG I　·　KHOA NỘI',chapter.intro+'<br><br><b>'+chapter.objective+'</b>','Vào viện',resume)
 }
 $('#start').onclick=start
 $('#pause').onclick=pause
 document.addEventListener('keydown',e=>{
  if(e.repeat)return
+ if(e.code==='KeyC'&&mode==='book'){
+  e.preventDefault();$('#close').click();return
+ }
  if(['Escape','KeyP'].includes(e.code)){
   if(mode==='play')pause()
   else if(!modal.hidden&&!$('#close').hidden)$('#close').click()

@@ -2,7 +2,7 @@ import * as T from 'three'
 // Reduced lighting for software WebGL. The nearest pair of ceiling lights
 // and the flashlight are evaluated directly in world and camera space.
 export function lite(scene,torch,burst){
- const uniforms={beam:{value:1},flash:{value:0}}
+ const uniforms={daylight:{value:0},beam:{value:1},flash:{value:0}}
  const cache=new Map()
  scene.traverse(o=>{
   const m=o.material
@@ -25,7 +25,7 @@ export function lite(scene,torch,burst){
     varying vec3 world,eye,n;
     varying vec2 st;
     uniform vec3 tint;
-    uniform float beam,flash;
+    uniform float beam,flash,daylight;
     uniform sampler2D surface;
     void main(){
      vec3 base=tint;
@@ -41,12 +41,14 @@ export function lite(scene,torch,burst){
      vec3 light=vec3(.023,.039,.046);
      light+=vec3(.18,1.87,2.65)*max(.0,dot(nn,normalize(cold)))/(.3+dot(cold,cold));
      light+=vec3(1.48,.03,.008)*max(.0,dot(nn,normalize(hot)))/(.18+dot(hot,hot));
+     light=mix(light,vec3(.52,.51,.45)+vec3(.34,.3,.26)*max(.0,nn.y)+.13*abs(nn.x),daylight);
      vec3 t=eye+vec3(.07,.11,.48);
      float cone=smoothstep(.812,.981,-normalize(t).z);
      light+=vec3(1.,.87,.65)*beam*cone*max(.05,dot(nn,normalize(cameraPosition-world)))*12./(.43+dot(t,t));
      if(d<.77)light+=vec3(.38,.23,.15)*(.65+.35*nn.y);
      light+=vec3(1.,.22,.02)*flash/(1.+d*d);
-     gl_FragColor=vec4(mix(vec3(.006,.029,.034),base*light,exp(-.007*d*d)),1.);
+     vec3 fog=mix(vec3(.006,.029,.034),vec3(.3,.43,.41),daylight);
+     gl_FragColor=vec4(mix(fog,base*light,exp(-mix(.007,.0023,daylight)*d*d)),1.);
      #include <colorspace_fragment>
     }`
    })
@@ -55,5 +57,5 @@ export function lite(scene,torch,burst){
   }
   o.material=cache.get(m)
  })
- return ()=>{uniforms.beam.value=torch.intensity/28;uniforms.flash.value=burst.intensity*.56}
+ return day=>{uniforms.daylight.value=day?1:0;uniforms.beam.value=torch.intensity/28;uniforms.flash.value=burst.intensity*.56}
 }
