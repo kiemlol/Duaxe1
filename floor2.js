@@ -8,7 +8,7 @@ const { PI, sin, cos } = Math
 
 // The same faded finish is used for all of the enamel signs. Local random
 // sequence: decoration cannot influence the game RNG or the apparition timing.
-function enamel(w,h,paint) {
+export function enamel(w,h,paint) {
  const sheet=document.createElement('canvas')
  sheet.width=w; sheet.height=h
  const c=sheet.getContext('2d')
@@ -34,7 +34,7 @@ function label(c,str,x,y,size,color,maxWidth) {
  c.fillText(str,x,y,maxWidth)
 }
 
-function sign(str,tint='#223e40',ink='#e1d8b2') {
+export function sign(str,tint='#223e40',ink='#e1d8b2') {
  return enamel(512,112,c=>{
   c.fillStyle=tint; c.fillRect(0,0,512,112)
   c.strokeStyle=ink; c.lineWidth=3; c.strokeRect(6,6,500,100)
@@ -155,7 +155,7 @@ export function buildUpper({scene,models}) {
  group.name='Tầng 2 • Khu lưu trữ'
  landings.name='Thang máy và trạm trực'
  scene.add(group,landings)
- const rooms=[],solids=[],lift={x:0,z:-23.4},station={x:0,z:-.39}
+ const rooms=[],solids=[],lift={x:0,z:-24.5},station={x:0,z:.71}
  function obstacle(x,z,w,d){solids.push([x-w/2,x+w/2,z-d/2,z+d/2])}
  function asset(parent,name,x,z,w,d,yaw=0){
   const obj=models.getObjectByName(name).clone()
@@ -191,28 +191,30 @@ export function buildUpper({scene,models}) {
   parent.add(o)
  }
 
- // Shared flush-mounted controls. The highest player z is -.335; neither face
- // sticks past a wall far enough to enter the camera's near clipping plane.
- const landing=fittings(landings)
- landing.box(iron,0,1.33,-23.883,2.37,2.66,.067)
+ // Standalone lift and night desk. Leave a clear crossway in front of each.
+ // Front panels are groups so the wall signs above the old portals stay put.
+ const liftCab=new T.Group(),desk=new T.Group()
+ landings.add(liftCab,desk);liftCab.position.z=-1.1;desk.position.z=1.1
+ const liftParts=fittings(liftCab)
+ liftParts.box(iron,0,1.33,-23.883,2.37,2.66,.067)
  for(const side of [-1,1]){
-  landing.box(steel,side*1.126,1.32,-23.804,.11,2.64,.13)
-  landing.box(steel,side*.53,1.25,-23.816,1.046,2.5,.05)
-  landing.box(iron,side*.99,1.28,-23.781,.024,2.42,.024)
-  landing.box(slate,side*.523,1.82,-23.779,.62,.325,.036)
-  landing.box(iron,side*.523,1.82,-23.757,.555,.273,.02)
+  liftParts.box(steel,side*1.126,1.32,-23.804,.11,2.64,.13)
+  liftParts.box(steel,side*.53,1.25,-23.816,1.046,2.5,.05)
+  liftParts.box(iron,side*.99,1.28,-23.781,.024,2.42,.024)
+  liftParts.box(slate,side*.523,1.82,-23.779,.62,.325,.036)
+  liftParts.box(iron,side*.523,1.82,-23.757,.555,.273,.02)
   for(let i=-2;i<=2;i++){
-   landing.box(steel,side*.523+i*.081,1.82,-23.743,.018,.278,.012)
+   liftParts.box(steel,side*.523+i*.081,1.82,-23.743,.018,.278,.012)
   }
-  for(let i=0;i<4;i++)landing.box(iron,side*.525,.16+i*.047,-23.779,.56,.018,.011)
+  for(let i=0;i<4;i++)liftParts.box(iron,side*.525,.16+i*.047,-23.779,.56,.018,.011)
  }
- landing.box(steel,0,2.58,-23.805,2.36,.155,.125)
- landing.box(iron,0,2.82,-23.82,1.08,.38,.13)
- landing.box(iron,1.386,1.28,-23.823,.236,.47,.086)
- landing.box(steel,1.386,1.28,-23.77,.18,.4,.035)
- landing.pipe(maroon,1.386,1.28,-23.74,.06,.042,PI/2)
- landing.box(iron,0,.028,-23.8,2.36,.055,.137)
- panel(landings,sign('THANG MÁY','#4c2e26'),0,2.58,-23.734,.83,.139)
+ liftParts.box(steel,0,2.58,-23.805,2.36,.155,.125)
+ liftParts.box(iron,0,2.82,-23.82,1.08,.38,.13)
+ liftParts.box(iron,1.386,1.28,-23.823,.236,.47,.086)
+ liftParts.box(steel,1.386,1.28,-23.77,.18,.4,.035)
+ liftParts.pipe(maroon,1.386,1.28,-23.74,.06,.042,PI/2)
+ liftParts.box(iron,0,.028,-23.8,2.36,.055,.137)
+ panel(liftCab,sign('THANG MÁY','#4c2e26'),0,2.58,-23.734,.83,.139)
  const digits=[1,2].map(n=>{
   const face=enamel(384,128,c=>{
    c.fillStyle='#0b1619';c.fillRect(0,0,384,128)
@@ -220,18 +222,22 @@ export function buildUpper({scene,models}) {
    c.save();c.translate(330,63);if(n===2)c.rotate(PI)
    c.fillStyle='#ffc36a'; c.fill(new Path2D('M0 -35 L31 8 11 8 11 32 -11 32 -11 8 -31 8 Z'));c.restore()
   })
-  return panel(landings,face,0,2.82,-23.748,.99,.316)
+  return panel(liftCab,face,0,2.82,-23.748,.99,.316)
  })
- landing.box(iron,0,1.52,-.204,1.03,1.66,.064)
- landing.box(slate,0,1.53,-.246,.98,1.61,.031)
- panel(landings,enamel(512,512,clockFace),0,1.853,-.266,.87,.87,PI,0,true)
- panel(landings,sign('TRỰC ĐÊM','#4d261e'),0,1.247,-.267,.89,.208,PI)
- landing.box(iron,0,.963,-.261,.77,.198,.043)
+ liftParts.finish()
+ const deskParts=fittings(desk)
+ deskParts.box(iron,0,1.52,-.204,1.03,1.66,.064)
+ deskParts.box(slate,0,1.53,-.246,.98,1.61,.031)
+ panel(desk,enamel(512,512,clockFace),0,1.853,-.266,.87,.87,PI,0,true)
+ panel(desk,sign('TRỰC ĐÊM','#4d261e'),0,1.247,-.267,.89,.208,PI)
+ deskParts.box(iron,0,.963,-.261,.77,.198,.043)
  for(let i=0;i<5;i++){
-  landing.box(chalk,(i-2)*.14,1.008,-.288,.112,.166,.009)
-  landing.box(maroon,(i-2)*.14,1.059,-.295,.097,.018,.005)
+  deskParts.box(chalk,(i-2)*.14,1.008,-.288,.112,.166,.009)
+  deskParts.box(maroon,(i-2)*.14,1.059,-.295,.097,.018,.005)
  }
- landing.box(steel,0,.938,-.3,.77,.102,.02)
+ deskParts.box(steel,0,.938,-.3,.77,.102,.02)
+ deskParts.finish()
+ const landing=fittings(landings)
  // Both sides are legible: on arrival the player sees how to return for night.
  const callUp=sign('↑   THANG MÁY','#143938'),callBack=sign('↑   TRỰC ĐÊM','#4d261e')
  for(const z of [-7.1,-16.95]){
@@ -245,7 +251,7 @@ export function buildUpper({scene,models}) {
  // Distinct upper silhouette: a rusted water riser leads from the abandoned
  // admissions office across the hall into 205. No collider in the central lane.
  const hall=fittings(group)
- panel(group,sign('KHU LƯU TRỮ  /  02','#50251e'),0,2.695,-.15,2.13,.44,PI)
+ panel(group,sign('KHU LƯU TRỮ  /  02','#50251e'),0,2.695,1.034,1.986,.44,PI)
  const wing=enamel(192,320,c=>{
   c.fillStyle='#532c23';c.fillRect(0,0,192,320)
   c.strokeStyle='#cba677';c.lineWidth=6;c.strokeRect(8,8,176,304)
@@ -333,8 +339,8 @@ export function buildUpper({scene,models}) {
   obstacle(4.5*s,z-4,5,.2)
   panel(group,sign((201+k)+'   '+upperNames[k],k>=4?'#5b2a22':'#303732'),1.89*s,2.79,z,1.81,.396,r)
   const b=fittings(room)
-  asset(room,'Cart',s*5.53,z+.15,.56,.87,r)
-  shadow(room,5.53*s,z+.15,1.07,1.58)
+  asset(room,'Cart',s*5.53,z+.92,.56,.87,r)
+  shadow(room,5.53*s,z+.92,1.07,1.58)
   if(k===0){
    // Admissions. The carbon copy is still pinned above the wooden service desk.
    b.box(ochre,-4.52,.898,z-2.13,2.49,.092,.838)
@@ -383,8 +389,8 @@ export function buildUpper({scene,models}) {
    asset(room,'Bed',-4.481,z-2.266,2.091,1.02,PI/2)
    shadow(room,-4.481,z-2.266,3.3,1.787)
    asset(room,'Lamp',-4.658,z-2.286)
-   asset(room,'Stand',-5.893,z-2.565,.37,.37)
-   asset(room,'Screen',-4.458,z+1.76,2.089,.684,-.063)
+   asset(room,'Stand',-5.893,z-2.565,.46,.46)
+   asset(room,'Screen',-4.334,z+1.83,2.11,.71,-.063)
    asset(room,'Cabinet',-5.845,z+3.292,1,.58,PI)
   }
   if(k===4){
@@ -393,7 +399,7 @@ export function buildUpper({scene,models}) {
    asset(room,'Screen',-4.418,z+1.937,2.05,.66,.056)
    asset(room,'Bed',-4.408,z-2.308,2.089,1,PI/2)
    shadow(room,-4.408,z-2.308,3.295,1.79)
-   asset(room,'Stand',-3.117,z-2.38,.37,.37)
+   asset(room,'Stand',-3.117,z-2.38,.46,.46)
    b.box(steel,-4.547,2.768,z-3.832,1.495,.862,.117)
    b.box(iron,-4.547,2.768,z-3.762,1.381,.738,.06)
    for(let i=0;i<8;i++){
@@ -410,7 +416,7 @@ export function buildUpper({scene,models}) {
    for(const n of [-1,1])panel(room,caution,-4.416,1.247+n*.17,z+1.78+n*.003,1.872,.181,PI,n*.24)
   }
   if(k===5){
-   asset(room,'Stand',3.38,z-2.13,.37,.37)
+   asset(room,'Stand',3.38,z-2.13,.46,.46)
    asset(room,'Cabinet',5.967,z+3.493,1,.58,PI)
    asset(room,'Lamp',4.184,z-2.487)
    for(const n of [-1,1]){

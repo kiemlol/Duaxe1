@@ -1,3 +1,4 @@
+import {pursuit,concealment} from './stealth.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {openCase,gather,switchFloor,craft,beginNight,sunrise,strike} from './case06.mjs'
@@ -114,10 +115,44 @@ test('all 720 pickup permutations allow both rituals even with eager crafting',(
  assert.equal(routes,720)
 })
 
+test('only sight and sound can refresh the trail, then the spirit moves on',()=>{
+ let visible=true
+ const map={clear:()=>visible,patrol:[{x:-9,z:0},{x:9,z:0}]}
+ const ai=pursuit(map),from={x:0,z:0},player={x:0,z:3}
+ ai.update(.1,from,player,0,null,true,false)
+ assert.equal(ai.mode,'hunt')
+ visible=false;player.x=12;player.z=0
+ for(let i=0;i<10;i++)ai.update(.1,from,player,0,null,true,false)
+ assert.equal(ai.mode,'search')
+ assert.deepEqual(ai.goal,{x:0,z:3})
+ player.x=4
+ ai.update(.1,from,player,0,null,true,true)
+ assert.deepEqual(ai.goal,{x:4,z:0})
+ player.x=7
+ for(let i=0;i<75;i++)ai.update(.1,from,player,0,null,true,false)
+ assert.equal(ai.mode,'patrol')
+ assert.equal(ai.goal.x,-9)
+ ai.reset(true)
+ ai.update(.1,from,{x:4,z:0},0,null,true,true)
+ assert.equal(ai.mode,'patrol','crawler hears sprint from closer range')
+})
+
+test('bed ignores quick touch slips and only rustles after sustained input',()=>{
+ const bed=concealment()
+ bed.enter({type:'bed'})
+ for(let i=0;i<8;i++)assert.equal(bed.tick(.09,true),undefined)
+ for(let i=0;i<20;i++)assert.equal(bed.tick(.09,false),undefined)
+ assert.equal(bed.uneasy,false)
+ const noise=Array.from({length:10},()=>bed.tick(.09,true)).filter(Boolean)
+ assert.deepEqual(noise,['rustle'])
+ bed.enter({type:'locker'})
+ for(let i=0;i<40;i++)assert.equal(bed.tick(.09,true),undefined)
+})
+
 // Exercise actual Three objects, floor masks and controls without requiring a GPU.
 // SSR transform injects only a renderer stub and a scoped driver in this test.
 // Production modules never expose game state to the browser global.
-test('two floors in Three.js, HUD, touch, pursuit, captures, reset',async()=>{
+for(const lite of [false,true])test('Three.js '+(lite?'lite':'standard')+': two floors, chases, furniture, hiding, touch and captures',async()=>{
  const {createServer}=await import('vite')
  const {hospital}=await import('./art/hospital.mjs')
  const glb=hospital(),nativeFetch=fetch
@@ -125,7 +160,7 @@ test('two floors in Three.js, HUD, touch, pursuit, captures, reset',async()=>{
   class NullRenderer {
    domElement=document.getElementById('scene')
    shadowMap={}
-   getContext(){return {getExtension:()=>null}}
+   getContext(){return {getExtension:()=>${lite?'true':'null'},getParameter:()=>'swiftshader'}}
    setPixelRatio(){} setSize(){} setAnimationLoop(){}
   }
  `
@@ -200,6 +235,90 @@ function journey(){
   keys={}
   ok(n<500,'blocked: '+axis+' '+to+' at '+pos.toArray())
  }
+ const escapeDrill=f=>{
+  const place=p=>pos.set(p.x,1.59,p.z)
+  const stage=()=>{
+   pos.set(0,1.59,-1.42)
+   ok(act('night'),'night rehearsal')
+   spawn();appear=0;stalk=99
+   ok(ghost.visible&&walkable(sp.x,sp.z,.21),'valid spawn')
+  }
+  // Walk both ways using real keyboard movement, no position shortcuts.
+  for(const side of [-1,1]){
+   walk('z',-4);walk('x',side*7.72);walk('z',-12);walk('x',0)
+   walk('x',side*10.45);walk('z',-4);walk('x',0)
+  }
+  for(const spot of escape.spots){
+   ok(walkable(spot.exit.x,spot.exit.z),'solid hide exit '+spot.id)
+   ok(escape.findSpot(spot.exit)?.type===spot.type,'no interaction '+spot.id)
+  }
+  for(const type of ['bed','locker']){
+   const target=escape.spots.find(s=>s.type===type)
+   ok(target,'missing '+type)
+   place(target.exit);frames(20)
+   $('pick').onclick()
+   ok(hide.spot?.type===type&&!hand.visible,'practice '+type)
+   frames(12);$('pick').onclick()
+   ok(!hide.spot&&hand.visible&&walkable(pos.x,pos.z),'exit '+type)
+   stage()
+   place(target.exit)
+   sp.set(0,0,pos.z< -12?-1.4:-21)
+   frames(1)
+   ok(!observed(),'entry should be concealed')
+   $('pick').onclick()
+   ok(hide.spot?.type===type,'night '+type)
+   const spot=hide.spot
+   turn(1800,500);fire()
+   ok(state.crafted&&Math.abs(yaw-spot.yaw)<1.4,'limited peek, no cast')
+   sp.set(spot.exit.x,0,spot.exit.z)
+   frames(70)
+   ok(hide.spot&&state.ward&&state.health===3&&!$('pick').hidden&&$('fire').hidden,'unseen shelter')
+   if(type==='bed'){
+    sp.set(spot.exit.x,0,spot.exit.z)
+    $('stick').onpointerdown({pointerId:8,clientX:49,clientY:10})
+    frames(34)
+    ok(trail.mode==='expose','sheet noise')
+    $('stick').onpointerup()
+   }else{
+    $('pick').onclick();ok(!hide.spot,'exit locker')
+    sp.set(pos.x,0,pos.z)
+    frames(16)
+    ok(observed(),'witness in front of cabinet')
+    $('pick').onclick()
+    ok(hide.spot&&trail.mode==='expose','witnessed entry')
+   }
+   sp.set(spot.exit.x,0,spot.exit.z)
+   frames(42)
+   ok(!hide.spot&&attack>0&&hand.visible&&walkable(pos.x,pos.z),'uncovered with time to flee')
+   ok(act('dawn')&&state.ward&&state.health===3,'rehearsal reset')
+  }
+  stage()
+  // A curtain between two valid points closer than melee range must
+  // block attack and casting. Check the whole segment, not just its centre.
+  pos.set(-9.1,1.59,-8.45);sp.set(-9.1,0,-7.57);yaw=0
+  yaw=Math.atan2(pos.x-sp.x,pos.z-sp.z)
+  camera.rotation.set(0,yaw,0,'YXZ')
+  ok(walkable(pos.x,pos.z)&&walkable(sp.x,sp.z,.21),'fixture clearance')
+  ok(distance()<1.05&&!escape.clear(sp,pos,0,true)&&!aimed(),'screen occludes sight')
+  frames(2);ok(state.ward&&attack<=0,'screen blocks melee')
+  sp.set(-9.1,0,-6.65);pos.set(-9.1,1.59,-9.35)
+  trail.update(.025,sp,pos,0,null,true,true)
+  ok(trail.mode==='search','heard across partition')
+  if(f===2){windup=.76;dashGoal={x:pos.x,z:pos.z}}
+  let crossed=false
+  for(let i=0;i<340&&attack<=0;i++){
+   const before={x:sp.x,z:sp.z}
+   tick(i%3===0?.095:.025)
+   ok(walkable(sp.x,sp.z,.21)&&escape.clear(before,sp,.21,false),'enemy crossed a solid')
+   if(before.z>-8&&sp.z<=-8){
+    ok(Math.abs(sp.x+9.1)>1,'routed around the curtain')
+    crossed=true
+   }
+   if(!crossed)ok(state.ward,'attacked through curtain')
+  }
+  ok(crossed&&attack>0&&!state.ward,'pursuit recovered after detour')
+  ok(act('dawn')&&state.ward,'retry after chase')
+ }
  const safe=()=>{
   frames(900)
   ok(state.day&&!ghost.visible&&!hunter.body.visible&&!spirit.body.visible&&!scares.active&&sun.visible,'daylight safety')
@@ -228,6 +347,7 @@ function journey(){
   ok(act('seal')&&(state.ward||act('ward')),'both recipes')
   ok(!act('night'),'must visit clock')
   walk('z',-1.4)
+  escapeDrill(f)
   if(f===1){
    ok(act('night'),'night one')
    frames(1750)

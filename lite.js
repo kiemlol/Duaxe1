@@ -11,7 +11,7 @@ export function lite(scene,torch,burst){
    const mat=new T.ShaderMaterial({
     uniforms:{...uniforms,tint:{value:m.color},surface:{value:m.map}},
     defines:{TEXTURED:m.map?1:0},
-    side:m.name==='gown'||m.name==='hair'?T.DoubleSide:T.FrontSide,
+    side:m.name==='gown'||m.name==='hair'||m.name==='Rèm bệnh'?T.DoubleSide:T.FrontSide,
     vertexShader:`
     varying vec3 world,eye,n;
     varying vec2 st;

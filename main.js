@@ -107,8 +107,10 @@ function close(){modal.hidden=true}
 function help(back=close){
  panel('Hướng dẫn',`<b>Ban ngày · An toàn</b><br>Đi theo mũi tên tới các xe thuốc sáng vàng. Nhặt đồ ở 3 phòng lẻ để lấy manh mối. Các phòng chẵn có vật tư dự phòng. Mở Sổ trấn linh, chế bùa rồi quay về đồng hồ ở đầu hành lang để vào đêm.<hr>
  <b>03:17 · Trấn linh</b><br>Đợi ảo ảnh tan. Giữ vong ở giữa màn hình trong vòng 8 m, tới khi vòng ngắm đỏ thì tung bùa. Tung trượt không mất bùa. Mỗi lần thu vong, trời sáng và sổ lưu một tên thật. Dùng thang máy cuối hành lang để lên tầng 2.<hr>
+ <b>Lối thoát · Cắt đuôi</b><br>Khảo sát cửa sau mỗi phòng khi còn sáng. Rẽ qua góc khuất hoặc lách sau rèm chắn để vong mất dấu. Chạy nhanh gây tiếng động. Đừng cố tung bùa xuyên rèm.<hr>
+ <b>Ẩn nấp</b><br>Khi đã khuất mắt vong, tới gần tủ hoặc giường trống có gợi ý. Bấm E hoặc chạm Trốn / Nằm. Nhìn qua khe tủ, hoặc nằm giả chết và thả cần di chuyển để chăn không sột soạt. Nếu bị nhìn thấy lúc trốn, hãy ra ngay! Bấm E hoặc chạm Ra / Dậy để rời chỗ nấp.<hr>
  <b>Máy tính</b> · WASD di chuyển, Shift chạy, chuột để nhìn. E tương tác, C mở sổ, Space hoặc chuột trái tung bùa, Esc / P tạm dừng.<br>
- <b>Cảm ứng</b> · Kéo cần tròn bên trái, vuốt bên phải để nhìn. Chạm E, Sổ hoặc Bùa. Nên xoay ngang màn hình.<button>Đã hiểu</button>`,back)
+ <b>Cảm ứng</b> · Kéo cần trái để đi, kéo quá vành để chạy. Vuốt bên phải để nhìn. Chạm E, Sổ hoặc Bùa. Nên xoay ngang màn hình.<button>Đã hiểu</button>`,back)
  content.querySelector('button').onclick=back
 }
 $('#help').onclick=()=>help()
@@ -170,7 +172,7 @@ async function start(){
   catch(e){console.error(e);mode='menu';panel('Không thể vào viện','Hãy kiểm tra WebGL 2 và tải lại trang.',home);return}
  }
  $('#home').hidden=$('#tools').hidden=true;$('#game').hidden=false;game.reset()
- story(chapter.title,'CHƯƠNG I　·　KHOA NỘI',chapter.intro+'<br><br><b>'+chapter.objective+'</b>','Vào viện',resume)
+ story(chapter.title,'CHƯƠNG I　·　KHOA NỘI',chapter.intro+'<br><br><b>'+chapter.objective+'</b><br><br>Nhớ đường cửa sau. Lúc vong mất dấu, thử trốn vào tủ hoặc nằm giả chết trên giường.','Vào viện',resume)
 }
 $('#start').onclick=start
 $('#pause').onclick=pause

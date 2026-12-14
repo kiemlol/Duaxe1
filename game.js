@@ -1,3 +1,5 @@
+import {buildEscape} from './escape-map.js'
+import {concealment,pursuit} from './stealth.mjs'
 import {buildUpper} from './floor2'
 import {clues} from './case06-story'
 import {openCase, labels, pickupId, clueId, gather, switchFloor, craft, beginNight, strike, sunrise} from './case06.mjs'
@@ -65,7 +67,7 @@ export async function init(api){
  const torch=put(new T.SpotLight(0xfff2d7,38,15,.59,.83,1.7),-.07,-.11,-.48,0,camera)
  torch.target=put(new T.Object3D(),0,-.13,-4,0,camera)
  const burst=light(0xff661f,0,0,0,0,7)
- model('Ward',0,0,0)
+ const ward=model('Ward',0,0,0)
  const rooms=[],solids=[],items=[],lamps=[],groundOnly=[],windowGlow=[],names=['CẤP CỨU','DƯỢC','PHẪU THUẬT','HỒI SỨC','CÁCH LY','NHÀ XÁC']
  function obstacle(x,z,w,d){solids.push([x-w/2,x+w/2,z-d/2,z+d/2])}
  function bed(x,z,r){model('Bed',x,0,z,r);shadow(x,z,1.95,3.4).rotation.order='YXZ';scene.children.at(-1).rotation.y=r;obstacle(x,z,abs(cos(r))>.7?1:2,abs(cos(r))>.7?2:1)}
@@ -121,20 +123,16 @@ export async function init(api){
     obstacle(s*4.65,z-3.58,3.38,.55)
    }
    if(k===4||k===0||k===3){
-    model('Screen',4.56*s,0,z+1.46,.13)
-    obstacle(4.56*s,z+1.46,1.96,.25)
+    model('Screen',4.16*s,0,z+1.61,.055)
+    obstacle(4.16*s,z+1.61,2,.4)
    }
    bed(4.67*s,z-2.52,PI/2+rand()*.25)
    if(k%2)bed(5.2*s,z+2.43,1.48)
    else{model('Cabinet',3.98*s,0,z+3.5,PI);obstacle(4*s,z+3.5,1,.55)}
-   model('Stand',s*3.3,0,z-1.88)
-   model('Cart',s*5.53,0,z+.15,r);shadow(5.53*s,z,.95,1.56);obstacle(5.53*s,z+.15,.56,.87)
+   model('Stand',s*3.3,0,z-1.88);obstacle(s*3.3,z-1.88,.45,.45)
+   model('Cart',s*5.53,0,z+.92,r);shadow(5.53*s,z+.92,.95,1.56);obstacle(5.53*s,z+.92,.56,.87)
    rooms.push({s,z,objects:scene.children.slice(from)})
-   ingredient(k,5.53*s,z+.15)
-   for(let n of [-1,0,1]){
-    for(let q of [-1,1])panel(halo,s*6.876,1.915+q*.45,z+n,1.58,1.63,r).material.color.set(0x71abbe)
-   }
-   windowGlow.push(glow(s*6.55,2,z,0x487d8e,5))
+   ingredient(k,5.53*s,z+.92)
    box(red,s*1.87,2.3,z+1.38,.08,.41,.135)
    box(red,s*1.87,2.3,z+1.38,.08,.135,.41)
    glow(s*1.67,2.3,z+1.46,0xff1905,1.98)
@@ -150,13 +148,15 @@ export async function init(api){
  }
  const hallStart=scene.children.length
  for(let z of [-8,-16]){
-  bed(-1.16,z,.15);model('Stand',-1.1,0,z+1.28)
+  bed(-1.16,z,.15);model('Stand',-1.1,0,z+1.28);obstacle(-1.1,z+1.28,.43,.43)
   model('Cabinet',1.61,0,z,-PI/2);obstacle(1.62,z,.5,1)
  }
  model('Cart',1.33,0,-1.12,-.51);obstacle(1.33,-1.12,.87,.74)
  groundOnly.push(...scene.children.slice(hallStart))
- for(let n of [-1,1])model('Door',n*.43,0,-.11)
+ for(let n of [-1,1])model('Door',n*.43,0,.99)
  const upper=buildUpper({scene,models})
+ const escape=buildEscape({scene,models,ward,solids,upper,windowGlow})
+ const trail=pursuit(escape),hide=concealment()
  // Soft, broken window light over the tiles. Daylight has no random flicker.
  const sun=put(new T.Group(),0,0,0)
  const panes=tex(512,256,c=>{
@@ -196,7 +196,7 @@ export async function init(api){
  for(let i=0;i<17;i++){let o=panel(stains,rand()*3-1.5,.012,-rand()*24,1.52,2.63);o.rotation.x=-PI/2;o.material.opacity=.67}
  let motes=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1600},()=>[rand()*14-7,rand()*3.4,-rand()*24]).flat(),3))
  let dust=new T.Points(motes,new T.PointsMaterial({size:.019,map:halo,transparent:true,opacity:.56,depthWrite:false}));scene.add(dust)
- const scares=haunt({api,camera,phantom:apparition(model,put),overhead:crawler(model,put),walkable,model,put})
+ const scares=haunt({api,camera,phantom:apparition(model,put),overhead:crawler(model,put),walkable,clear:escape.clear,model,put})
  const fragments=[]
  for(let i=0;i<34;i++){
   const o=panel(talisman,0,0,0,.058,.148)
@@ -238,14 +238,15 @@ export async function init(api){
  let moveX=0,moveZ=0,look,joystick,drag=false,guide
  const pos=camera.position,sp=ghost.position
  const coarse=matchMedia('(pointer:coarse)').matches
- const clock={x:0,z:-.39}
+ let sprintTouch=false,exhausted=false,loudStep=false,dashGoal=null,guidePoint=null,guideTimer=0
+ const clock={x:0,z:.52}
  const nearby=({x,z},radius)=>Math.abs(pos.x)<1.94&&hypot(pos.x-x,pos.z-z)<radius
- const atClock=()=>nearby(clock,2.55)
- const atLift=()=>nearby(upper.lift,2.32)
+ const atClock=()=>nearby(clock,2.68)&&pos.z<.75
+ const atLift=()=>nearby(upper.lift,2.82)&&pos.z> -24.7
  const roomLabel=k=>(state.floor===2?'20':'0')+(k+1)
  function message(s,seconds=2.5){$('notice').textContent=s;msgTime=seconds}
  function release(){
-  keys={};drag=false;look=joystick=null;moveX=moveZ=0
+  keys={};drag=sprintTouch=loudStep=false;look=joystick=null;moveX=moveZ=0
  }
  function lightShift(){
   const day=state.day
@@ -263,13 +264,16 @@ export async function init(api){
  function showFloor(){
   const first=state.floor===1
   groundOnly.forEach(o=>o.visible=first)
-  upper.setFloor(state.floor)
+  upper.setFloor(state.floor);escape.setFloor(state.floor)
   for(const room of rooms)room.objects.forEach(o=>o.visible=first)
   for(const item of items)item.group.visible=state.day&&!state.taken.has(pickupId(state,item.room))
  }
  function clearEncounter(){
   release()
-  scares.reset();hunter.reset()
+  scares.reset();hunter.reset();hide.reset();trail.reset(state.floor===2)
+  dashGoal=guidePoint=null;guideTimer=0;stamina=4;exhausted=false
+  hand.visible=true;handLight.intensity=.082
+  $('hud').dataset.cover='';$('watch').hidden=$('breath').hidden=true
   blackout=phase=stalk=pace=scrape=windup=spawnDelay=shock=focus=0
   beat=attack=msgTime=flash=hit=appear=banishing=cast=0
   ghost.visible=spirit.body.visible=hunter.body.visible=aura.visible=false
@@ -289,7 +293,7 @@ export async function init(api){
   update()
  }
  function nextStop(){
-  guide=null
+  guide=guidePoint=null;guideTimer=0
   if(state.kills===2)return 'Hai tên đã trở về đúng trang sổ.'
   if(!state.day)return banishing>0?'Đang ghi danh…':'Giữ vong trong tầm ngắm · Tung bùa khi tâm đỏ'
   if(state.kills===state.floor){
@@ -316,30 +320,31 @@ export async function init(api){
   slips.forEach((o,i)=>{o.visible=!crafted;o.material.color.set(bag[i]?0xffdb8f:0x837568)})
  }
  // Guide the player through doorways, not straight through the walls.
- function compass(){
+ function compass(dt){
   const arrow=$('bearing')
-  if(!guide){arrow.hidden=true;return}
-  let {x,z}=guide
-  const here=-4+Math.round((pos.z+4)/8)*8
-  if(abs(pos.x)>1.72&&(x*pos.x<=0||abs(z-here)>3.99)){
-   x=0;z=here
-  }else if(abs(pos.x)<1.9&&abs(x)>2&&abs(pos.z-z)>.72){
-   x=0
+  if(!guide||hide.spot){arrow.hidden=true;return}
+  const d=hypot(guide.x-pos.x,guide.z-pos.z)
+  arrow.hidden=d<(guide===clock||guide===upper.lift?1.95:1.52)&&escape.clear(pos,guide)
+  if(arrow.hidden)return
+  if((guideTimer-=dt)<=0||!guidePoint||hypot(pos.x-guidePoint.x,pos.z-guidePoint.z)<.18){
+   guidePoint=escape.next(pos,guide,.235)||guide;guideTimer=.16
   }
-  const d=hypot(x-pos.x,z-pos.z)
-  arrow.hidden=d<1.24
-  arrow.style.transform='rotate('+(Math.atan2(x-pos.x,pos.z-z)+yaw)+'rad)'
+  arrow.style.transform='rotate('+(Math.atan2(guidePoint.x-pos.x,pos.z-guidePoint.z)+yaw)+'rad)'
  }
- function nearest(){return items.find(it=>it.group.visible&&hypot(it.x-pos.x,it.z-pos.z)<1.66)}
+ function nearest(){return items.find(it=>it.group.visible&&hypot(it.x-pos.x,it.z-pos.z)<1.66&&escape.clear(pos,it))}
  function spawn(){
   if(state.day||ghost.visible||state.kills>=2||!state.health)return
+  // Never let the opening materialise inside a prop or on top of the player.
+  const start=[{x:0,z:-12.22},{x:0,z:-20},{x:0,z:-4},...escape.patrol].find(
+   p=>Number.isFinite(p.x+p.z)&&walkable(p.x,p.z,.31)&&hypot(pos.x-p.x,pos.z-p.z)>4.4)
+  if(!start)return
   ghost.visible=true
   spirit.body.position.set(0,0,0);hunter.body.position.set(0,0,0);aura.visible=true
   spirit.body.visible=!state.kills;hunter.body.visible=!!state.kills
   phase=windup=pace=scrape=spawnDelay=0;stalk=state.kills?.64:1.27
   scares.stop()
   aura.material.color.set(state.kills?0xff2514:0x95e3ff)
-  blackout=.86;sp.set(0,0,clamp(pos.z+(pos.z< -12?10.8:-10.8),-22.4,-1.3));appear=1.18
+  blackout=.86;sp.set(start.x,0,start.z);appear=1.18
   if(state.kills){
    scares.scratch(-.82);api.sound(63,37,.28,2.3);message('Tiếng cào trên trần…')
   }else{
@@ -351,8 +356,53 @@ export async function init(api){
   if(!api.active||banishing>0)return
   release();api.book()
  }
+ function observed(){
+  return ghost.visible&&phase<=0&&appear<=0&&trail.sees(sp,pos,ghost.rotation.y)
+ }
+ function shelterSound(type,inward){
+  if(type==='locker'){
+   api.sound(inward?580:240,inward?160:520,.054,.39,'triangle')
+   api.sound(0,0,.16,.21,'noise',925)
+   api.sound(106,47,.16,.29,'sine',550,0,false,.15)
+  }else{
+   api.sound(0,0,.13,.82,'noise',1060)
+   api.sound(192,104,.042,.81,'triangle')
+  }
+ }
+ function enterSpot(spot){
+  const seen=observed()
+  release();hide.enter(spot);focus=0
+  if(seen)trail.witness(spot)
+  if(scares.active)scares.stop()
+  $('hud').dataset.cover=spot.type
+  hand.visible=false;handLight.intensity=0
+  pos.set(spot.x,spot.y,spot.z);yaw=spot.yaw;pitch=spot.type==='bed'?.28:-.075
+  shelterSound(spot.type,true)
+  message(seen?'Vong đã thấy bạn trốn!':spot.type==='bed'?(coarse?'Thả tay khỏi cần di chuyển':'Thả phím di chuyển'):'Cánh tủ khép lại',1.8)
+ }
+ function exitSpot(forced=false){
+  const spot=hide.spot
+  release();hide.exit(forced);trail.leave()
+  // The exit was sampled when interacting, on the same side of the bed.
+  pos.set(spot.exit.x,1.59,spot.exit.z)
+  pitch=-.06
+  hand.visible=true;handLight.intensity=.082
+  $('hud').dataset.cover=''
+  shelterSound(spot.type,false)
+  if(forced){
+   attack=Math.max(attack,1.55)
+   windup=0;dashGoal=null
+   message('Bị phát hiện · Chạy ngay!',1.45)
+  }else message('',0)
+ }
  function pick(){
-  if(!api.active||!state.day)return
+  if(!api.active||banishing>0)return
+  if(hide.spot){if(hide.ready)exitSpot();return}
+  if(!state.day){
+   const spot=escape.findSpot(pos)
+   if(spot&&hide.ready)enterSpot(spot)
+   return
+  }
   if(atClock()){make();return}
   if(atLift()){
    if(!switchFloor(state)){message('Thang máy bị niêm · Hãy thu vong tầng 1');return}
@@ -362,7 +412,12 @@ export async function init(api){
    return
   }
   const item=nearest()
-  if(!item){message('Đến gần xe thuốc sáng vàng',1.3);return}
+  if(!item){
+   const spot=escape.findSpot(pos)
+   if(spot&&hide.ready)enterSpot(spot)
+   else message('Đến gần xe thuốc sáng vàng',1.3)
+   return
+  }
   if(!gather(state,item.room))return
   item.group.visible=false
   const id=clueId(state,item.room)
@@ -396,23 +451,18 @@ export async function init(api){
  const distance=()=>hypot(sp.x-pos.x,sp.z-pos.z)
  const aligned=()=>aimed()&&focus>=1
  function aimed(){
-  if(state.day||appear>0||!ghost.visible||phase>0||banishing>0||distance()>8)return false
+  if(hide.spot||state.day||appear>0||!ghost.visible||phase>0||banishing>0||distance()>8)return false
   let v=new T.Vector3(sp.x,sp.y+1.24,sp.z).sub(pos)
   if(v.normalize().dot(camera.getWorldDirection(new T.Vector3()))<.925&&distance()>1.13)return false
-  for(let i=0;i<=30;i++)if(!walkable(pos.x+(sp.x-pos.x)*i/30,pos.z+(sp.z-pos.z)*i/30,0,true))return false
-  return true
+  return escape.clear(pos,sp,0,true)
  }
  function fire(){
-  if(!api.active||state.day||banishing>0||!state.crafted)return
+  if(!api.active||hide.spot||state.day||banishing>0||!state.crafted)return
   if(!aligned()){message(aimed()?'Đợi tâm ngắm đỏ':'Ngắm vong trong phạm vi 8 m',1.2);return}
   state.crafted=false;banishing=1.5;cast=.58;flash=api.flashes?1.1:0;api.sound(1670,110,.32,2,'triangle');api.sound(0,0,.94,1.7,'noise',1200);api.sound(88,26,.63,2)
   message('Trấn linh  ·  Thu vong!');update()
  }
- function walkable(x,z,p=.235,wallsOnly=false){
-  if(abs(x)>6.88-p||z>-.1-p||z< -23.9+p)return false
-  if(wallsOnly)return !(abs(abs(x)-2)<.12&&abs(z+4+8*Math.round((-z-4)/8))>.89||abs(x)>2&&abs(z-8*Math.round(z/8))<.1)
-  return !(state.floor===1?solids:upper.solids).some(([l,r,a,b])=>x>l-p&&x<r+p&&z>a-p&&z<b+p)
- }
+ function walkable(x,z,p=.235,wallsOnly=false){return escape.walkable(x,z,p,wallsOnly)}
  function lock(){
   if(!matchMedia('(pointer:coarse)').matches&&document.pointerLockElement!==el)try{el.requestPointerLock()?.catch(()=>{})}catch{}
  }
@@ -426,7 +476,14 @@ export async function init(api){
  addEventListener('keyup',e=>keys[e.code]=false)
  addEventListener('blur',()=>{if(api.active)api.pause()})
  document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&api.active)api.pause()})
- function turn(dx,dy){yaw-=dx*.0026*api.sens;pitch=clamp(pitch-dy*.0026*api.sens,-1.39,1.39)}
+ function turn(dx,dy){
+  yaw-=dx*.0026*api.sens;pitch=clamp(pitch-dy*.0026*api.sens,-1.39,1.39)
+  if(hide.spot){
+   const bed=hide.spot.type==='bed',arc=bed?1.35:.61
+   yaw=clamp(yaw,hide.spot.yaw-arc,hide.spot.yaw+arc)
+   pitch=clamp(pitch,bed?-.09:-.28,bed?1.23:.25)
+  }
+ }
  document.addEventListener('mousemove',e=>{if(api.active&&(document.pointerLockElement===el||drag))turn(e.movementX,e.movementY)})
  el.onmousedown=e=>{
   if(!api.active||e.button!==0)return
@@ -436,62 +493,80 @@ export async function init(api){
  window.addEventListener('mouseup',()=>drag=false)
  const stick=$('stick')
  stick.onpointerdown=e=>{if(!api.active)return;joystick=e.pointerId;stick.setPointerCapture(joystick);stick.onpointermove(e)}
- stick.onpointermove=e=>{if(e.pointerId===joystick){let r=stick.getBoundingClientRect();moveX=clamp((e.clientX-r.x-r.width/2)/38,-1,1);moveZ=clamp((e.clientY-r.y-r.height/2)/38,-1,1)}}
- stick.onlostpointercapture=()=>{moveX=moveZ=0;joystick=null}
+ stick.onpointermove=e=>{
+  if(e.pointerId!==joystick)return
+  const r=stick.getBoundingClientRect(),dx=e.clientX-r.x-r.width/2,dz=e.clientY-r.y-r.height/2
+  moveX=clamp(dx/38,-1,1);moveZ=clamp(dz/38,-1,1)
+  sprintTouch=hypot(dx,dz)>r.width*.53
+ }
+ stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=()=>{moveX=moveZ=0;joystick=null;sprintTouch=false}
  el.onpointerdown=e=>{if(api.active&&e.pointerType==='touch'){e.preventDefault();look=e}}
  el.onpointermove=e=>{if(look?.pointerId===e.pointerId){turn((e.clientX-look.clientX)*2,(e.clientY-look.clientY)*2);look=e}}
  el.onpointercancel=el.onpointerup=e=>{if(e.pointerId===look?.pointerId)look=null}
  $('pick').onclick=pick;$('make').onclick=make;$('fire').onclick=fire
- const roomZ=z=>-4+Math.round((z+4)/8)*8
  function chase(dt){
-  let dist=distance(),dx=pos.x,dz=pos.z
-  // The first spirit slips out of sight. The crawler plants its feet, then sprints.
+  // A vanishing spirit does not teleport or keep tracking through obstacles.
   const bearing=Math.atan2(pos.x-sp.x,pos.z-sp.z)-yaw
   const pan=-sin(bearing)
-  if(appear<=0&&attack<=0)stalk-=dt
-  if(!state.kills&&stalk<=0&&dist>2.4&&dist<7.4&&cos(bearing)>.54){
-   phase=.84;spirit.body.visible=aura.visible=false;stalk=5+rand()*4
-   scares.hush(.84);scares.breath(-.82);blackout=.16
-  }
   if(phase>0){
    phase-=dt
    if(phase>0)return
    spirit.body.visible=aura.visible=true;blackout=.13;scares.scratch(pan);appear=.32
   }
-  if(state.kills&&stalk<=0&&dist>2.1&&dist<8.8&&attack<=0&&!banishing){
+  const event=trail.update(dt,sp,pos,ghost.rotation.y,hide.spot,appear<=0,loudStep)
+  if(event==='uncover'){exitSpot(true);scares.scratch(pan)}
+  const dist=distance(),hunting=trail.mode==='hunt'
+  if(appear<=0&&attack<=0)stalk-=dt
+  if(!state.kills&&hunting&&stalk<=0&&dist>2.4&&dist<7.4&&cos(bearing)>.54){
+   phase=.84;spirit.body.visible=aura.visible=false;stalk=5+rand()*4
+   scares.hush(.84);scares.breath(-.82);blackout=.16
+   return
+  }
+  if(state.kills&&hunting&&stalk<=0&&dist>2.1&&dist<8.8&&attack<=0&&escape.clear(sp,pos,.21,false)){
    stalk=4.3+rand()*2;windup=1.84
    scares.hush(.95);scares.scratch(pan);api.sound(63,156,.19,1.2,'triangle',600,pan)
   }
+  if(!hunting&&windup>.76)windup=0
   const winding=windup>.76,dashing=windup>0&&!winding
   if(windup>0){
    windup-=dt
-   if(winding&&windup<=.76){scares.scratch(pan);blackout=.22;api.sound(119,33,.34,1.38)}
+   if(winding&&windup<=.76){
+    // Commit the rush before movement so the player can sidestep it.
+    dashGoal={x:pos.x,z:pos.z}
+    scares.scratch(pan);blackout=.22;api.sound(119,33,.34,1.38)
+   }
   }
-  let inRoom=abs(sp.x)>1.5,targetRoom=abs(pos.x)>1.7
-  if(inRoom&&!(targetRoom&&pos.x*sp.x>0&&roomZ(sp.z)===roomZ(pos.z))){
-   dz=roomZ(sp.z);dx=abs(sp.z-dz)>.26?Math.sign(sp.x)*2.6:0
-  }else if(!inRoom&&targetRoom){
-   dz=roomZ(pos.z);dx=abs(sp.z-dz)>.34?0:pos.x
-  }else if(inRoom&&abs(sp.x)<2.38) {dx=Math.sign(sp.x)*2.7;dz=roomZ(sp.z)}
-  let d=hypot(dx-sp.x,dz-sp.z),speed=(state.kills?1.58:1.06)*(sin(time*3)>.85?1.9:1)
+  const target=trail.steer(dt,sp,dashing?dashGoal:null)
+  const dx=target.x-sp.x,dz=target.z-sp.z,d=hypot(dx,dz)
+  let speed=(state.kills?1.58:1.06)*(sin(time*3)>.85?1.9:1)
   if(winding)speed=0
   if(dashing)speed=4.14
   if(state.kills&&dist<10&&scrape<=0&&appear<=0&&attack<=1.6&&!winding){
    scrape=dashing?.172:.42+rand()*.25;scares.scratch(pan,.4+.56*clamp(1-dist/9,0,1))
   }
-  const moving=appear<=0&&attack<2.5&&d>.035&&dist>.65
+  const canStop=hunting&&dist<.71&&escape.clear(sp,pos,.08,false)
+  const moving=appear<=0&&attack<2.5&&d>.002&&!canStop&&!trail.inspecting
+  if(moving&&!trail.advance(sp,target,speed*dt)&&dashing)windup=0
   pace=T.MathUtils.damp(pace,moving?speed:0,10,dt)
-  if(moving){sp.x+=(dx-sp.x)/d*speed*dt;sp.z+=(dz-sp.z)/d*speed*dt}
-  ghost.rotation.y=Math.atan2(pos.x-sp.x,pos.z-sp.z)
+  if(d>.002)ghost.rotation.y=Math.atan2(dx,dz)
+  else if(trail.mode==='search')ghost.rotation.y+=dt*1.8
   ghost.rotation.z=state.kills?0:.018*sin(time*4)
-  const lunge=attack>4.38?sin((5-attack)*5.06):0
+  const clearHit=!hide.spot&&escape.clear(sp,pos,.06,false)
+  const lunge=attack>4.38&&clearHit?sin((5-attack)*5.06):0
   if(state.kills)hunter.pose(time,dt,pace,winding?sin((1.84-windup)*2.9):0,lunge)
-  else spirit.pose(time,dist,false,attack)
+  else spirit.pose(time,dist,false,clearHit?attack:0)
   sp.y=state.kills?0:.013+.021*sin(time*3.5)
   // During a hit, bring the attacker into the light without crossing the near plane.
   const gap=Math.max(0,Math.min(dist-(state.kills?.86:.68),.23))*lunge
   const active=state.kills?hunter.body:spirit.body
-  active.position.z=gap-Math.max(0,(state.kills?.85:.59)-dist)
+  // Do not let a lunging visual offset push the body through furniture.
+  const offset=clearHit?gap-Math.max(0,(state.kills?.85:.59)-dist):0
+  const shifted={x:sp.x+sin(ghost.rotation.y)*offset,z:sp.z+cos(ghost.rotation.y)*offset}
+  active.position.z=offset&&escape.clear(sp,shifted,.21,false)?offset:0
+  // A close screen must occlude articulated extremities and the halo too.
+  const near=Math.min(1,1.5/Math.max(distance(),.01))
+  const front={x:sp.x+(pos.x-sp.x)*near,z:sp.z+(pos.z-sp.z)*near}
+  active.visible=aura.visible=escape.clear(sp,front,0,true)
   active.position.y=state.kills?.07*lunge:0
   if(state.kills&&lunge>0)active.rotation.z=.09*lunge
   else active.rotation.z=0
@@ -502,7 +577,7 @@ export async function init(api){
     if(rand()<.35)scares.breath(pan)
    }
   }
-  if(dist<1.05&&attack<=0&&appear<=0&&walkable((pos.x+sp.x)/2,(pos.z+sp.z)/2,0,true)){
+  if(distance()<1.05&&attack<=0&&appear<=0&&clearHit){
    const protectedHit=state.ward
    strike(state);hit=protectedHit?.3:1;attack=5;shock=.52;windup=0;scares.impact();api.sound(state.kills?522:1240,72,.15,1,'sawtooth',550,pan);api.sound(0,0,.41,1.2,'noise',state.kills?980:2240,pan);update()
    yaw=Math.atan2(pos.x-sp.x,pos.z-sp.z);pitch=state.kills?-.15:0
@@ -515,17 +590,35 @@ export async function init(api){
   time+=dt;beat-=dt;scrape-=dt;shock=Math.max(0,shock-dt);attack-=dt;appear-=dt;flash=Math.max(0,flash-dt);hit=Math.max(0,hit-dt);cast=Math.max(0,cast-dt)
   if((msgTime-=dt)<=0)$('notice').textContent=''
   let x=(keys.KeyD?1:0)-(keys.KeyA?1:0)+moveX,z=(keys.KeyS?1:0)-(keys.KeyW?1:0)+moveZ
-  let run=(keys.ShiftLeft||keys.ShiftRight)&&stamina>0&&!!(x||z)
-  stamina=clamp(stamina+dt*(run?-1:.55),0,4)
-  let speed=dt*(run?4.45:2.65)/Math.max(1,hypot(x,z))
-  let nx=pos.x+speed*(cos(yaw)*x+sin(yaw)*z),nz=pos.z+speed*(-sin(yaw)*x+cos(yaw)*z)
-  if(walkable(nx,pos.z))pos.x=nx
-  if(walkable(pos.x,nz))pos.z=nz
-  if(x||z){
-   bob+=speed*4.65
-   if((step-=dt)<=0){step=run?.3:.48;api.sound(109,42,.14,.23);api.sound(0,0,.17,.28,'noise',350)}
+  if(hide.tick(dt,hypot(x,z)>.35)==='rustle'){
+   api.sound(0,0,.24,.49,'noise',950)
+   if(ghost.visible&&trail.mode!=='expose'&&distance()<5.5&&phase<=0&&escape.clear(sp,hide.spot.exit,0,true)){
+    trail.witness(hide.spot)
+    message('Tiếng chăn sột soạt · Nó đã nghe!',1.5)
+   }else message('Chăn sột soạt · Nằm im!',1.3)
   }
-  pos.y=1.59+.023*sin(bob)+.006*sin(time*2)
+  if(hide.spot)x=z=0
+  const run=(keys.ShiftLeft||keys.ShiftRight||sprintTouch)&&!exhausted&&!!(x||z)
+  stamina=clamp(stamina+dt*(run?-1:.55),0,4)
+  if(stamina<=0)exhausted=true
+  else if(stamina>=1.1)exhausted=false
+  $('breath').hidden=stamina>=4||!!hide.spot
+  $('breath').style.setProperty('--air',Math.round(stamina*25)+'%')
+  $('breath').dataset.low=exhausted?'yes':''
+  const speed=dt*(run?4.45:2.65)/Math.max(1,hypot(x,z))
+  const ox=pos.x,oz=pos.z
+  const nx=ox+speed*(cos(yaw)*x+sin(yaw)*z),nz=oz+speed*(-sin(yaw)*x+cos(yaw)*z)
+  if(!hide.spot&&walkable(nx,oz)&&escape.clear(pos,{x:nx,z:oz},.235,false))pos.x=nx
+  if(!hide.spot&&walkable(pos.x,nz)&&escape.clear(pos,{x:pos.x,z:nz},.235,false))pos.z=nz
+  loudStep=false
+  if(ox!==pos.x||oz!==pos.z){
+   bob+=speed*4.65
+   if((step-=dt)<=0){
+    step=run?.3:.48;loudStep=run
+    api.sound(109,42,run?.2:.14,.23);api.sound(0,0,run?.24:.17,.28,'noise',350)
+   }
+  }
+  pos.y=hide.spot?hide.spot.y+.004*sin(time*2):1.59+.023*sin(bob)+.006*sin(time*2)
   const recoil=api.flashes?Math.max(hit,scares.shake):0
   camera.rotation.set(pitch+recoil*.027*sin(time*56),yaw,recoil*.04*cos(time*35),'YXZ')
   const fov=72-(api.flashes?12*sin(shock*6.04)+scares.shake*5:0)
@@ -534,11 +627,11 @@ export async function init(api){
   hand.position.y-=shock*.25+.022*scares.tension
   hand.rotation.set(-.08,.19,.067+.031*sin(time*1.7)-cast*.46)
   for(let room of (state.floor===1?rooms:upper.rooms)){
-   let visible=abs(pos.z-room.z)<(abs(pos.x)<2?6:4.2)&&pos.x*room.s>-2.25
+   let visible=abs(pos.z-room.z)<(abs(pos.x)<2||abs(pos.x)>6?7.4:4.3)
    room.objects.forEach(o=>o.visible=visible)
   }
   if(!state.day){
-   scares.tick(dt,time,ghost.visible,state.kills,ghost.visible?distance():Infinity)
+   scares.tick(dt,time,ghost.visible||!!hide.spot,state.kills,hide.spot?0:ghost.visible?distance():Infinity)
    if(spawnDelay>0)spawnDelay=Math.max(0,spawnDelay-dt)
    if(!ghost.visible&&!spawnDelay&&!scares.active)spawn()
   }
@@ -565,25 +658,51 @@ export async function init(api){
   if(!state.health)return
   for(let it of items){it.group.position.y=1.29+.054*sin(time*2.4);it.group.rotation.y=it.i===0?PI/2+sin(time)*.64:time}
   let flick=!state.day&&api.flashes&&(blackout>0||scares.dark||sin(time*2.57)>.8&&rand()<.28)
-  lamps[1].intensity=state.day?3.7:flick?.2:7;torch.intensity=state.day?6:flick?2:28
+  lamps[1].intensity=state.day?3.7:flick?.2:7;torch.intensity=hide.spot?1.2:state.day?6:flick?2:28
   hunter.light(time,torch.intensity,flash);animateMaterials(time,flash,torch.intensity,0);burst.intensity=flash*26;burst.position.set(pos.x-sin(yaw)*1.3,1.7,pos.z-cos(yaw)*1.3)
   dust.position.y=.21*sin(time*.45)
-  compass()
+  compass(dt)
   const tracking=aimed()
   focus=tracking?Math.min(1,focus+dt/(state.kills?.82:.68)):0
   const target=tracking&&focus>=1,near=nearest()
   $('aim').dataset.focus=target?'ready':tracking?'locking':''
   $('aim').style.setProperty('--lock',Math.round(focus*360)+'deg')
   $('fire').classList.toggle('ready',target)
+  const spot=hide.spot,at=spot||((banishing<=0&&hide.ready)?escape.findSpot(pos):null)
+  const bed=at?.type==='bed'
+  const util=state.day&&(near||atLift()||atClock())
+  const pickButton=$('pick')
+  pickButton.hidden=!state.day&&!at
+  const label=spot?(bed?'Dậy':'Ra'):util||!at?'E':bed?'Nằm':'Trốn'
+  if(pickButton.textContent!==label){
+   pickButton.textContent=label
+   pickButton.ariaLabel=label==='E'?'Tương tác':label==='Trốn'?'Trốn vào tủ':label==='Ra'?'Ra khỏi tủ':label==='Nằm'?'Nằm giả chết':'Ngồi dậy'
+  }
+  $('fire').hidden=state.day||!!spot||banishing>0
+  const watch=$('watch')
+  const threat=ghost.visible&&banishing<=0
+  const alert=trail.mode==='expose'
+  const close=threat&&distance()<3.5
+  watch.hidden=!spot&&(!threat||trail.mode==='patrol')
+  watch.dataset.risk=alert||(!spot&&trail.mode==='hunt')||hide.uneasy?'high':close?'near':''
+  const warning=spot?(alert?(trail.inspecting?'Ra ngay!':'Đã lộ chỗ trốn'):hide.uneasy?'Đừng cử động!':close?'Vong ở gần':bed?'Đang giả chết':'Trong tủ'):
+    phase>0?'Vong biến mất':trail.mode==='hunt'?'Đang bị đuổi':'Vong đang tìm'
+  if(watch.textContent!==warning)watch.textContent=warning
+  const verb=bed?'Nằm giả chết':'Trốn vào tủ'
   let prompt=''
-  if(state.day){
+  if(spot){
+   prompt=(bed?'Nằm im':'Nhìn qua khe')+'  ·  '+(coarse?'Chạm ':'[E] ')+(bed?'Dậy':'Ra')
+   if(alert)prompt=(coarse?'Chạm ':'[E] ')+(bed?'Dậy':'Ra')+' rồi chạy ngay!'
+  }else if(state.day){
    if(near)prompt='[E]  Nhặt '+labels[near.i]+(clueId(state,near.room)?' + manh mối':'')
    else if(atLift())prompt=state.kills===0?'Thang máy · Đang niêm phong':'[E]  '+(state.floor===1?'Lên tầng 2':'Xuống tầng 1')
    else if(atClock()&&state.kills!==state.floor)prompt='[E]  Đồng hồ 03:17  ·  Mở sổ'
-   else if(time<6)prompt=coarse?'Kéo trái để đi · Vuốt phải để nhìn':'W A S D  ·  Di chuyển　　　 E  ·  Nhặt đồ　　　 C  ·  Mở sổ'
+   else if(at)prompt=(coarse?'':'[E]  ')+verb
+   else if(time<6)prompt=coarse?'Kéo trái để đi · Kéo xa để chạy':'W A S D  ·  Đi     Shift  ·  Chạy     E  ·  Tương tác'
   }else if(target)prompt=coarse?'Tung bùa!':'[Space]  Tung bùa!'
-  else if(tracking)prompt='Giữ tâm ngắm…'
   else if(windup>.76)prompt='Né sang bên!'
+  else if(at)prompt=observed()?'Khuất tầm nhìn rồi hãy trốn':(coarse?'':'[E]  ')+verb
+  else if(tracking)prompt='Giữ tâm ngắm…'
   else if(scares.active)prompt='Ảo ảnh  ·  Chưa thể trấn'
   $('prompt').textContent=prompt
   const pressure=api.flashes?Math.max(scares.tension,windup>0?.78:0,shock):0

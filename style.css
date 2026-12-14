@@ -172,3 +172,75 @@ aside.chapter article,aside.ledger article{
  .subtitle{font-size:2.4vw}
 }
 @media(prefers-reduced-motion:reduce){#cover{animation:none}button{transition:none}}
+
+/* V3 · Lối thoát. One contextual action beside (not on top of) the seal.
+   The HUD never intercepts a look gesture travelling across the view. */
+#watch {
+ top:5%; right:calc(4% + 58px); min-height:36px; display:flex; align-items:center;
+ padding:5px 13px; font-weight:500; color:#bfe1da; border-block:1px solid #b2d0ca55;
+ background:linear-gradient(90deg,transparent,#071416e6 12% 88%,transparent)
+}
+#watch::before {
+ content:''; width:.53em; height:.53em; margin-inline-end:.75em;
+ border:1px solid currentColor; transform:rotate(45deg); box-shadow:0 0 7px currentColor
+}
+#watch[data-risk=near]{color:#ffd48e}
+#watch[data-risk=high]{color:#ff9980;border-color:#ae483a73}
+#watch[data-risk=high]::before{background:#c94534}
+#breath {
+ width:106px; height:5px; bottom:calc(6% + 2.4em); left:4%;
+ box-shadow:0 0 3px black; border:1px solid #c6d7ce8a; border-radius:8px;
+ background:linear-gradient(90deg,var(--tint,#9ed0c4) var(--air),#101b1cea var(--air))
+}
+#breath[data-low=yes]{--tint:#f4926e}
+#hud[data-phase=night] #touch #pick {
+ bottom:calc(17% + 65px); background:#132522dc; border-color:#b9d8c7b3;
+ box-shadow:inset 0 0 0 3px #0a1413,inset 0 0 0 4px #d3ebdf2e; color:#dcf5e9
+}
+#hud:is([data-cover=locker],[data-cover=bed]) :is(#aim,#objective,#items){display:none}
+#hud:is([data-cover=locker],[data-cover=bed]) #touch #pick {bottom:17%}
+#hud[data-cover=locker] #touch #stick{opacity:0;pointer-events:none}
+#shelter{inset:0;overflow:hidden;pointer-events:none}
+#hud[data-cover=locker] #shelter {
+ background:
+  radial-gradient(ellipse at center,transparent 29%,#02060678 67%,#010303 96%),
+  linear-gradient(#040908 0 23%,#18221f 27%,#090c0a 28%,transparent 28.6% 39%,#010402 39.5%,#121917 42.2%,#020402 43%,transparent 43.5% 57%,#0a0f0e 57.5%,#1a2623 60%,#030505 61%,transparent 61.5% 71%,#020503 72%,#101713 73%,#050908 76% 100%)
+}
+#hud[data-cover=locker] #shelter::before {
+ content:''; position:absolute; inset:0;
+ background:repeating-linear-gradient(91deg,#d6ce9810 0 1px,transparent 1px 7px);
+ opacity:.47; mix-blend-mode:screen
+}
+#hud[data-cover=bed] #shelter {
+ background:radial-gradient(ellipse at 50% 51%,transparent 36%,#0306056b 65%,#020405e8 94%)
+}
+#hud[data-cover=bed] #shelter::after {
+ content:''; position:absolute; inset:77% -9% -17%;
+ border-radius:56% 60% 0 0;
+ background:
+  repeating-linear-gradient(109deg,transparent 0 6px,#0002 7px,transparent 9px 17px),
+  linear-gradient(102deg,#071215,#192324 10%,#0f181b 16%,#303e3c 30%,#182523 38%,#31403e 53%,#192525 72%,#283231 81%,#0b1517);
+ box-shadow:inset 0 2px 1px #81988e4d,inset 0 -13vh 12vh #020505cc
+}
+@media (pointer:coarse){
+ #breath{bottom:calc(12% + 110px);left:6%;width:100px}
+}
+@media(max-height:520px){
+ #watch{top:4%;font-size:11px;right:calc(4% + 46px);min-height:31px;padding-inline:9px}
+ #hud[data-phase=night] #touch #pick{bottom:calc(17% + 55px)}
+ #touch #pick{font-size:13px}
+ #breath{bottom:calc(14% + 96px);width:85px}
+}
+@media(max-width:590px){
+ #watch{top:17%;right:5%;font-size:12px}
+ #hud[data-phase=night] #touch #pick{bottom:13%;right:calc(5% + 64px)}
+ #hud:is([data-cover=locker],[data-cover=bed]) #touch #pick{bottom:13%;right:5%}
+}
+@media(max-width:590px) and (orientation:landscape){
+ #touch #make{right:calc(5% + 54px);bottom:14%}
+ #touch #fire,#touch #pick{bottom:17%}
+ #hud[data-phase=night] #touch #pick{right:5%;bottom:calc(17% + 55px)}
+ #hud:is([data-cover=locker],[data-cover=bed]) #touch #pick{bottom:17%}
+ #notice:not(:empty),#prompt:not(:empty){max-width:48%;font-size:12px}
+ #notice{bottom:27%}#prompt{bottom:14%}#watch{top:23%}
+}

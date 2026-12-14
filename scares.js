@@ -3,7 +3,7 @@ const {sin,cos,PI,abs,random}=Math
 const {smoothstep,clamp}=T.MathUtils
 
 // Apparitions run on the game clock, so pausing also freezes delayed cues.
-export function haunt({api,camera,phantom,overhead,walkable,model,put}){
+export function haunt({api,camera,phantom,overhead,walkable,clear,model,put}){
  const pos=camera.position,A=phantom.body,B=overhead.body
  const dir=new T.Vector3(),from=new T.Vector3(),toward=new T.Vector3()
  const tone=api.sound
@@ -64,7 +64,7 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
  }
  function space(max){
   let d=.2
-  for(;d<max;d+=.1)if(!walkable(pos.x+dir.x*d,pos.z+dir.z*d,.0,true))break
+  for(;d<max;d+=.1)if(!walkable(pos.x+dir.x*d,pos.z+dir.z*d,.17,false))break
   return d-.15
  }
  // Only one of the two gurneys moves per run. A sightline and distance check
@@ -95,6 +95,11 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
   torso.rotation.set(-PI/2+up*1.68+.017*sin(t*27),up*.38*sin(t*3),.029*up*sin(28*t))
   if(bedTimer>1.33){dim=.21;bed.visible=false;bedStage=3;breath(.83)}
  }
+ // Cinematic doubles cannot hurt anyone, but should obey the same physical
+ // barriers. Stop the apparition if a sprint around a corner cuts its path.
+ function sightline(origin){
+  return clear(origin,pos,.14,false)
+ }
  function tick(dt,t,alive,kills,danger){
   shake=Math.max(0,shake-dt);dim=Math.max(0,dim-dt)
   if(silence>0&&(silence-=dt)<=0)api.hush()
@@ -116,9 +121,10 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
    // Walking out backwards: a knock behind you, then a face on the other side.
    if(age<.24)return
    if(stage===0){
-    stage=1;from.set(pos.x,0,pos.z).addScaledVector(dir,Math.min(1.91,space(2)))
+    stage=1;from.set(pos.x,0,pos.z).addScaledVector(dir,Math.min(1.91,Math.max(0,space(2))))
     tone(890,65,.145,.61,'triangle');tone(0,0,.46,.58,'noise',1710)
    }
+   if(!sightline(from)){stop();return}
    toward.subVectors(pos,from);toward.y=0
    let d=toward.length();toward.normalize()
    A.visible=true
@@ -127,7 +133,7 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
    phantom.pose(t,1.6,false,0)
    if(age>.81||d<.58){impact();stop()}
   }else if(moment==='cross'){
-   if(alive){stop();return}
+   if(alive||!clear({x:-2.6,z:from.z},{x:2.6,z:from.z},.14,false)){stop();return}
    const q=clamp((age-.23)/.88,0,1)
    A.visible=q>0&&q<1
    A.position.set(side*(2.6-5.2*q),.014,from.z)
@@ -136,6 +142,7 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
    if(age>1.11){scratch(-side,.74);stop()}
   }else if(moment==='threshold'){
    // It waits just outside the room. Looking back starts the rush.
+   if(!sightline(from)){stop();return}
    const dist=pos.distanceTo(new T.Vector3(from.x,pos.y,from.z))
    toward.subVectors(pos,from);toward.y=0;toward.normalize()
    if(!stage&&!alive&&(dist<1.45||age>3.5)&&space(1.6)>.86){
@@ -165,10 +172,11 @@ export function haunt({api,camera,phantom,overhead,walkable,model,put}){
     // Wait for a sightline. A short room gives just enough space for a hanging head.
     let room=space(5.2)
     if(room<1.55&&age<delay+2)return
-    room=Math.max(1.6,room)
+    if(room<1.55){scratch(side||0);stop();return}
     from.set(pos.x,0,pos.z).addScaledVector(dir,room-.25)
     stage=1;age=0;hush(1.45)
    }
+   if(!sightline(from)){stop();return}
    toward.subVectors(pos,from);toward.y=0
    let dist=toward.length();toward.normalize()
    B.visible=true
